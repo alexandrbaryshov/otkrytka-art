@@ -1,11 +1,6 @@
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
 import sharp from 'sharp';
-import PDFDocument from 'pdfkit';
 
-const require = createRequire(import.meta.url);
-const font = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
-const bold = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
 /** @type {import('sharp').SharpOptions} */
 const limits = { limitInputPixels: 24_000_000, failOn: 'warning' };
 const maxBytes = 10 * 1024 * 1024;
@@ -187,52 +182,3 @@ export async function cleanPhoto(input) {
   });
 }
 
-const greetings = {
-  birthday: 'С днём рождения!', 'new-year': 'С Новым годом!', 'march-8': 'С 8 Марта!',
-  'february-23': 'С 23 Февраля!', anniversary: 'С юбилеем!', wedding: 'С днём свадьбы!',
-  valentine: 'С Днём влюблённых!',
-};
-
-export function renderPdf(card, photoBuffer) {
-  return bounded(async () => {
-    const photo = photoBuffer
-      ? await sharp(photoBuffer, limits).autoOrient().resize({width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true}).png().toBuffer()
-      : null;
-    const pdf = new PDFDocument({
-      size: 'A4', margin: 54, compress: true,
-      info: {Title: 'Открытка от души', Author: 'От души'},
-    });
-    const chunks = [];
-    const finished = new Promise((resolve, reject) => {
-      pdf.on('data', chunk => chunks.push(chunk));
-      pdf.on('end', () => resolve(Buffer.concat(chunks)));
-      pdf.on('error', reject);
-    });
-    pdf.font(font);
-    pdf.fillColor('#A74233').fontSize(14).text('От души');
-    pdf.moveDown(1.3);
-    pdf.font(bold).fontSize(24).text(greetings[card.holiday] || 'С праздником!');
-    pdf.fillColor('#263248').fontSize(21).text(card.name || '');
-    pdf.moveDown(0.7);
-    if (photo) {
-      const image = pdf.openImage(photo);
-      const height = Math.min(220, 400 / image.width * image.height);
-      pdf.image(image, pdf.x, pdf.y, {height});
-      pdf.y += height + 18;
-    }
-    for (const wish of [card, ...(card.wishes || [])]) {
-      if (!wish.message && !wish.signature) continue;
-      const messageHeight = pdf.font(font).fontSize(13).heightOfString(wish.message || '', {lineGap: 3});
-      const signatureHeight = pdf.font(bold).fontSize(11).heightOfString(wish.signature || '');
-      const blockHeight = messageHeight + signatureHeight + 8;
-      const available = pdf.page.height - pdf.page.margins.bottom;
-      if (blockHeight <= available - pdf.page.margins.top && pdf.y + blockHeight > available) pdf.addPage();
-      pdf.font(font).fontSize(13).fillColor('#263248').text(wish.message || '', {lineGap: 3});
-      pdf.moveDown(0.2);
-      pdf.font(bold).fontSize(11).fillColor('#A74233').text(wish.signature || '');
-      pdf.moveDown(1.3);
-    }
-    pdf.end();
-    return finished;
-  });
-}

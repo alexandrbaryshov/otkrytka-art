@@ -29,7 +29,7 @@ function updateAction() {
     form.elements[name].disabled = refund;
   }
   get('apply').textContent = refund ? 'Закрыть доступ и записать тестовый возврат' : 'Сохранить исправление';
-  get('hint').textContent = refund ? 'После записи возврата подарок, PDF и сбор по этому заказу станут недоступны.'
+  get('hint').textContent = refund ? 'После записи возврата подарок и сбор по этому заказу станут недоступны.'
     : 'Код действует 15 минут. Владелец получает его на странице заказа для выбранного действия.';
 }
 function date(time) { return new Date(time).toLocaleString('ru-RU'); }

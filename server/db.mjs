@@ -40,6 +40,7 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS admin_sessions (id text primary key, expires_at timestamptz not null)`,
   `CREATE TABLE IF NOT EXISTS events (id bigint generated always as identity primary key,
     kind text not null, draft text, created_at timestamptz default now())`,
+  'ALTER TABLE drafts ADD COLUMN IF NOT EXISTS last_activity timestamptz NOT NULL DEFAULT now()',
   'ALTER TABLE drafts ADD COLUMN IF NOT EXISTS manager text',
   'CREATE TABLE IF NOT EXISTS managers (draft text references drafts, owner text not null, primary key(draft,owner))',
   'CREATE INDEX IF NOT EXISTS drafts_owner_time ON drafts(owner,created_at DESC)',

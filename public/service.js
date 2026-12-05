@@ -231,7 +231,7 @@ function gift() {
       moveFocus(thanks.querySelector('h2'));
       thanks.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
     });
-    stack.append(actions(reply, makeLink('Сохранить на память · PDF', base + '/pdf', 'secondary')), thanks);
+    stack.append(actions(reply), thanks);
     if (expiresAt) stack.append(element('p', 'Доступна до ' + prettyDate(expiresAt), 'service-meta'));
   }
 
@@ -502,7 +502,7 @@ function renderOrder(order) {
   const published = paid && !!order.giftUrl && !expired;
   const title = expired ? 'Срок доступа завершён' : published ? 'Открытка готова к вручению' :
     paid && team ? 'Оплачено, сбор открыт' : order.status === 'cancelled' ? 'Оплата отменена' : 'Проверяем оплату';
-  const explanation = expired ? 'Год доступа к этому подарку закончился.' : published ? 'Поделитесь подарочной ссылкой с получателем.' :
+  const explanation = expired ? 'Срок доступа к этому подарку закончился.' : published ? 'Поделитесь подарочной ссылкой с получателем.' :
     paid && team ? 'Можно приглашать участников до самого вручения. Когда все слова собраны, проверьте открытку.' :
     order.status === 'cancelled' ? 'Можно повторить оплату этой же открытки.' : 'Здесь появится результат после подтверждения оплаты.';
   const layout = element('div', '', 'service-layout service-layout--order');
@@ -517,7 +517,6 @@ function renderOrder(order) {
   if (published) {
     summary.append(shareActions(order.giftUrl, 'Поделиться подарком'));
     const links = element('div', '', 'service-links');
-    links.append(makeLink('Сохранить на память · PDF', base + '/pdf'));
     summary.append(links);
     if (order.expiresAt) summary.append(element('p', 'Ссылка действует до ' + prettyDate(order.expiresAt), 'service-meta'));
     if (!team && !order.opened && order.card) summary.append(orderEdit(order, preview));

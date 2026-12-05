@@ -405,7 +405,7 @@ function showEditorStep(step, push = false) {
       renderCard(find("finished-card"), draft, playFirst ? { open: false } : undefined);
     }
     const disabled = config.payments === "disabled";
-    find("preview-note").textContent = disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "Год доступа по ссылке со дня вручения.";
+    find("preview-note").textContent = disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "90 дней доступа по ссылке со дня вручения.";
     find("preview-checkout").disabled = disabled;
     find("preview-checkout").textContent = disabled ? "Оплата пока недоступна" : (hasTestBilling() ? "Проверить оплату · " : "Перейти к оплате · ") + price();
     if (step === "payment") {

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { dataDir,query,transaction } from './db.mjs';
 import { token, digest, fail, field, themes, holidays, offers, choose, event, authorize, active, viewCard,
   draftView, orderView, version, readRow, read, withOwner, publish, queue } from './domain.mjs';
-import { cleanPhoto, renderPdf } from './media.mjs';
+import { cleanPhoto } from './media.mjs';
 
 export const api=express.Router();
 export const paymentMode=process.env.PAYMENT_MODE || 'test';
@@ -66,7 +66,7 @@ api.patch('/drafts/:id', async(req,res)=>res.json(await withOwner(req,async(tx,r
   }
   if('holiday' in req.body) card.holiday=choose(req.body.holiday,holidays);
   if(req.body.photoUrl===null) card.photo=null;
-  const result=await tx.query('UPDATE drafts SET card=$2,version=version+1 WHERE id=$1 RETURNING *',[row.id,JSON.stringify(card)]);
+  const result=await tx.query('UPDATE drafts SET last_activity=now(),card=$2,version=version+1 WHERE id=$1 RETURNING *',[row.id,JSON.stringify(card)]);
   return draftView(result.rows[0]);
 })));
 let processing=0;
@@ -89,7 +89,7 @@ api.post('/drafts/:id/photo',express.raw({type:()=>true,limit:'10mb'}),async(req
     if(current.status) fail(409,'Для этой открытки уже создан заказ.');
     await writeFile(path.join(directory,file),image.bytes);
     const card={...current.card,photo:file,photoInfo:{width:image.width,height:image.height,format:image.format,bytes:image.bytes.length}};
-    const saved=await tx.query('UPDATE drafts SET card=$2,version=version+1 WHERE id=$1 RETURNING *',[current.id,JSON.stringify(card)]);
+    const saved=await tx.query('UPDATE drafts SET last_activity=now(),card=$2,version=version+1 WHERE id=$1 RETURNING *',[current.id,JSON.stringify(card)]);
     return draftView(saved.rows[0]);
   }));
 });
@@ -117,7 +117,7 @@ api.post('/join/:id',async(req,res)=>res.json(await transaction(async tx=>{
   if(row.gift || row.refunded_at) fail(410,'Сбор завершён.');
   if(row.wishes.length>=200) fail(409,'В этой открытке уже 200 пожеланий.');
   const wish={signature:field(req.body.signature,70,true),message:field(req.body.message,1000,true),key};
-  await tx.query('UPDATE drafts SET wishes=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify([...row.wishes,wish])]);
+  await tx.query('UPDATE drafts SET last_activity=now(),wishes=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify([...row.wishes,wish])]);
   await event(tx,'wish',row.id);return {ok:true};
 })));
 function testOnly() { if(paymentMode!=='test') fail(503,'Продажи пока закрыты. Открытка сохранена.'); }
@@ -128,7 +128,7 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
     const email=field(req.body.email,254,true).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400,'Проверьте адрес электронной почты.');
     if(!row.card.name || (row.card.mode==='personal' && (!row.card.message || !row.card.signature))) fail(400,'Заполните имя, пожелание и подпись.');
-    await tx.query("UPDATE drafts SET status='pending',email=$2,approved=$3,amount=$4,version=version+1 WHERE id=$1",[row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),offers[row.card.mode]*100]);
+    await tx.query("UPDATE drafts SET last_activity=now(),status='pending',email=$2,approved=$3,amount=$4,version=version+1 WHERE id=$1",[row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),offers[row.card.mode]*100]);
     await event(tx,'checkout',row.id);
   }
   return {orderUrl:'/orders/'+row.id,url:row.status==='paid'?'/orders/'+row.id:'/test-bank/'+row.id};
@@ -140,16 +140,16 @@ api.get('/orders/:id',async(req,res)=>{
 api.post('/orders/:id/pay',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   testOnly();
   if(!row.status) fail(404,'Заказ не найден.');
-  if(row.status==='cancelled') await tx.query("UPDATE drafts SET status='pending' WHERE id=$1",[row.id]);
+  if(row.status==='cancelled') await tx.query("UPDATE drafts SET last_activity=now(),status='pending' WHERE id=$1",[row.id]);
   return {url:(row.status==='paid'?'/orders/':'/test-bank/')+row.id};
 })));
 api.post('/orders/:id/test-payment',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   testOnly(); if(!row.status) fail(404,'Заказ не найден.');
   choose(req.body.result,{success:1,cancel:1});
   if(row.status==='pending') {
-    if(req.body.result==='cancel') await tx.query("UPDATE drafts SET status='cancelled' WHERE id=$1",[row.id]);
+    if(req.body.result==='cancel') await tx.query("UPDATE drafts SET last_activity=now(),status='cancelled' WHERE id=$1",[row.id]);
     else {
-      await tx.query("UPDATE drafts SET status='paid',paid_at=now(),version=version+1 WHERE id=$1",[row.id]);
+      await tx.query("UPDATE drafts SET last_activity=now(),status='paid',paid_at=now(),version=version+1 WHERE id=$1",[row.id]);
       await event(tx,'test-payment',row.id);
       if(row.card.mode==='personal') await publish(tx,row); else await queue(tx,row,'paid-collection');
     }
@@ -169,12 +169,12 @@ api.post('/orders/:id/edit',async(req,res)=>res.json(await withOwner(req,async(t
   if(row.card.mode!=='personal' || !active(row) || row.opened_at) fail(409,'Открытка уже открыта или срок доступа завершён.');
   version(row,req.body.version);
   const card={...row.publication,name:field(req.body.name,70,true),message:field(req.body.message,1000,true)};
-  await tx.query('UPDATE drafts SET publication=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify(card)]);
+  await tx.query('UPDATE drafts SET last_activity=now(),publication=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify(card)]);
   return {ok:true};
 })));
 api.post('/gift/:id/open',async(req,res)=>res.json(await transaction(async tx=>{
   const row=await readRow(tx,'gift',req.params.id,true);requireActive(row);
-  if(!row.opened_at) await tx.query('UPDATE drafts SET opened_at=now() WHERE id=$1',[row.id]);
+  if(!row.opened_at) await tx.query('UPDATE drafts SET last_activity=now(),opened_at=now() WHERE id=$1',[row.id]);
   await event(tx,'open',row.id);
   return {card:viewCard(row,row.publication,'gift'),expiresAt:row.expires_at};
 })));
@@ -190,24 +190,10 @@ api.get('/thanks/:id',async(req,res)=>{
   if(!result.rows.length) fail(404,'Ответ недоступен.');
   res.json(result.rows[0]);
 });
-for(const resource of ['orders','gift']) {
-  api.get('/'+resource+'/:id/pdf',async(req,res)=>{
-    const owner=resource==='orders';
-    const card=await transaction(async tx=>{
-      const row=await readRow(tx,owner?'id':'gift',req.params.id,true);
-      if(owner) await authorize(row,req,tx);
-      requireActive(row);
-      if(!owner && !row.opened_at) await tx.query('UPDATE drafts SET opened_at=now() WHERE id=$1',[row.id]);
-      return row.publication;
-    });
-    const pdf=await mediaJob(async()=>renderPdf(card,card.photo?await readFile(path.join(directory,card.photo)):null));
-    res.attachment('otdushi.pdf').type('application/pdf').send(pdf);
-  });
-}
 api.post('/drafts/:id/management-link',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   if(row.gift && !active(row)) fail(410,'Доступ завершён.');
   const secret=row.manager || token();
-  if(!row.manager) await tx.query('UPDATE drafts SET manager=$2 WHERE id=$1',[row.id,secret]);
+  if(!row.manager) await tx.query('UPDATE drafts SET last_activity=now(),manager=$2 WHERE id=$1',[row.id,secret]);
   return {url:'/manage/'+row.id+'#'+secret};
 })));
 api.post('/drafts/:id/restore',async(req,res)=>res.json(await transaction(async tx=>{

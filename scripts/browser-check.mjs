@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 
@@ -39,17 +39,6 @@ async function contribute(page, link, message, name) {
   await page.getByLabel('Как вас подписать?').fill(name);
   await page.getByRole('button', {name: 'Добавить пожелание'}).click();
   await expect(page.getByRole('heading', {name: 'Ваши слова в открытке'})).toBeVisible();
-}
-
-async function pdf(page) {
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('link', {name: /PDF/}).click(),
-  ]);
-  assert.match(download.suggestedFilename(), /\.pdf$/i);
-  const bytes = await readFile(await download.path());
-  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
-  assert.ok(bytes.length > 1000);
 }
 
 async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anime') {
@@ -243,7 +232,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
         'The Soviet birthday greeting fits over the final frame');
     }
     await inspect(guest, 'gift');
-    await pdf(guest);
+    await expect(guest.getByRole('link', {name: /PDF/})).toHaveCount(0);
     await guest.getByRole('button', {name: 'Поблагодарить'}).click();
     await guest.getByLabel(/Своя фраза/).fill('Я улыбаюсь весь день!');
     await guest.getByRole('button', {name: 'Отправить спасибо'}).click();
@@ -253,7 +242,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await author.getByRole('link', {name: 'Открыть благодарность'}).click();
     await expect(author.getByRole('heading', {name: 'Вам ответили'})).toBeVisible();
     assert.deepEqual(errors, []);
-    console.log(viewport.width + ' × ' + viewport.height + ': ' + design + ' published, PDF downloaded, reply delivered');
+    console.log(viewport.width + ' × ' + viewport.height + ': ' + design + ' published, reply delivered');
   } finally {
     await authorContext.close();
     await guestContext.close();

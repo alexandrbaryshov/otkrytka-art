@@ -62,7 +62,7 @@ test('Support corrections and a full simulated refund need case-specific authori
   assert.equal(history.audit.length,3);
   assert.equal(history.audit[0].action,'test-refund');
   await guest(gift+'/open',{},410);
-  assert.equal((await fetch(origin+gift+'/pdf')).status,410);
+  assert.equal((await fetch(origin+gift+'/pdf')).status,404);
   await owner(route+'/test-payment','POST',{result:'success'});
   await guest(gift+'/open',{},410);
   await staff('/api/support/logout',{});

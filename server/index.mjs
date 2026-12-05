@@ -1,3 +1,4 @@
+import { purgeExpiredCards } from './retention.mjs';
 import { publicCatalog } from './catalog.mjs';
 import { publisher } from './publisher.mjs';
 import express from 'express';
@@ -50,6 +51,8 @@ app.use('/api',(req,_res,next)=>{
   next();
 },express.json({limit:'24kb'}));
 await initSupport();
+await purgeExpiredCards();
+setInterval(() => purgeExpiredCards().catch(error => console.error('Retention cleanup failed', error.message)), 60000).unref();
 await installAnalytics(app);
 app.use('/api/metrics',analytics);
 app.use('/api/admin',admin);

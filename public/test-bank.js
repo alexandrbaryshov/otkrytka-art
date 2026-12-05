@@ -25,7 +25,7 @@ try {
   const order=await request(url);
   if(order.status!=='pending') location.replace('/orders/'+id);
   else {
-    document.querySelector('#summary').textContent=(order.mode==='team'?'Коллективная открытка':'Личная открытка')+' · '+order.amount+' ₽ · год доступа';
+    document.querySelector('#summary').textContent=(order.mode==='team'?'Коллективная открытка':'Личная открытка')+' · '+order.amount+' ₽ · 90 дней доступа';
     pay.disabled=cancel.disabled=false;
   }
 } catch(error) {feedback.textContent=error.message;document.querySelector('#summary').textContent='Заказ недоступен';}

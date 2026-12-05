@@ -39,7 +39,7 @@ admin.get('/report',async(req,res)=>{
   const counts=await query(`SELECT card->>'mode' AS mode,
     count(*) FILTER(WHERE created_at >= $1)::int AS drafts,
     count(*) FILTER(WHERE paid_at >= $1)::int AS paid,
-    count(*) FILTER(WHERE gift IS NOT NULL AND expires_at-interval '1 year'>=$1)::int AS published,
+    count(*) FILTER(WHERE gift IS NOT NULL AND expires_at-interval '90 days'>=$1)::int AS published,
     count(*) FILTER(WHERE opened_at >= $1)::int AS opened,
     count(*) FILTER(WHERE status='paid' AND gift IS NULL)::int AS waiting
     FROM drafts GROUP BY card->>'mode'`,[since]);

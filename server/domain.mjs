@@ -53,7 +53,7 @@ export function withOwner(req,work) {
 }
 export async function publish(db,row) {
   const card={...row.approved,wishes:wishes(row)};
-  await db.query(`UPDATE drafts SET gift=$2,publication=$3,expires_at=now()+interval '1 year',version=version+1 WHERE id=$1`,[row.id,token(),JSON.stringify(card)]);
+  await db.query(`UPDATE drafts SET gift=$2,publication=$3,expires_at=now()+interval '90 days',version=version+1 WHERE id=$1`,[row.id,token(),JSON.stringify(card)]);
   await queue(db,row,'published');
   await event(db,'published',row.id);
 }
