@@ -1,0 +1,448 @@
+@import url("./handmade-balloons.css");
+@import url("./handmade-burst.css");
+
+.finished-card:has(> .handmade-birthday) { width: min(100%, 28rem); }
+.editor-preview:has(> .handmade-birthday) { width: 100%; }
+
+.handmade-birthday {
+  --handmade-grain: url('/assets/shared/paper-grain.png');
+  --handmade-fibers: url('/assets/cards/birthday/handmade/handmade-birthday-fibers.webp');
+  --handmade-ink: #4a2824;
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  color: var(--handmade-ink);
+}
+
+.handmade-stage {
+  --handmade-box-mouth: 49%;
+  --handmade-box-width: clamp(8.4rem, 53cqw, 13.5rem);
+  --handmade-box-height: clamp(5.5rem, 28cqw, 7rem);
+  --handmade-box-depth: clamp(1.55rem, 9cqw, 2.35rem);
+  --handmade-box-top: calc(var(--handmade-box-depth) * .577);
+  --handmade-gift-gold: #f0b746;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid #c3927459;
+  border-radius: 1rem;
+  background: var(--handmade-grain),
+    radial-gradient(ellipse at 33% 19%, #fdf0dd 0%, #f4d8c3 53%, #dca78f 100%);
+  box-shadow: inset 0 1px #fff8edb0, inset 0 -1rem 3rem #8b4b3529;
+}
+
+.handmade-stage::before {
+  display: block;
+  width: 1px;
+  height: clamp(32.5rem, 150cqw, 35.5rem);
+  content: "";
+}
+
+.handmade-stage:focus { outline: none; }
+
+.handmade-headline {
+  position: absolute;
+  z-index: 4;
+  inset: clamp(1rem, 4.2cqw, 1.35rem) 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: .24em;
+  color: #9d2637;
+  font: 800 clamp(1.2rem, 6.3cqw, 1.82rem)/1.03 var(--display, "Trebuchet MS", sans-serif);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.handmade-title-word { display: inline-flex; white-space: nowrap; }
+.handmade-title-letter {
+  display: inline-block;
+  transform: rotate(-5deg);
+  text-shadow: 0 1px #fff6d1, 1px 2px #6a39254a;
+}
+.handmade-title-letter:nth-child(3n + 2) { transform: rotate(5deg) translateY(-.035em); }
+.handmade-title-letter:nth-child(4n) { transform: rotate(-1deg) translateY(.045em); }
+.handmade-title-word:nth-child(2) { color: #186573; }
+.handmade-title-word:nth-child(3) .handmade-title-letter:nth-child(4n + 1) { color: #985011; }
+
+.handmade-gift {
+  position: absolute;
+  z-index: 3;
+  top: var(--handmade-box-mouth);
+  left: 50%;
+  width: var(--handmade-box-width);
+  height: var(--handmade-box-height);
+  transform: translateX(calc(-50% - var(--handmade-box-depth) * .5));
+  pointer-events: none;
+}
+
+.handmade-gift::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto calc(var(--handmade-box-depth) * -.9) -13% -13%;
+  height: 24%;
+  transform: skewX(-30deg);
+  border-radius: 50%;
+  background: #793e30;
+  opacity: .37;
+  filter: blur(.65rem);
+  content: "";
+}
+
+.handmade-box-body {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: .1rem .12rem .14rem .2rem;
+  background: var(--handmade-fibers) center / 3rem,
+    linear-gradient(135deg, #e86e59 5%, #c64a41 64%, #b43b41);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 1px #fad39482, inset 1px -1px #962b3659, 1px 2px #8a3c394a;
+}
+
+.handmade-box-body::before,
+.handmade-box-lid::before {
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--handmade-box-top);
+  transform: skewX(-60deg);
+  transform-origin: center bottom;
+  content: "";
+}
+
+.handmade-box-body::before {
+  border: 2px solid #bd4f45;
+  border-bottom-color: #f29a6e;
+  border-radius: .1rem .15rem 0 0;
+  background: var(--handmade-fibers) center / 3rem,
+    linear-gradient(170deg, #572728, #8c3536);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 1px 2px 4px #482123b5;
+}
+
+.handmade-box-body::after,
+.handmade-box-lid::after {
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: var(--handmade-box-depth);
+  transform: skewY(-30deg);
+  transform-origin: left top;
+  content: "";
+}
+
+.handmade-box-body::after {
+  border-radius: 0 .14rem .18rem 0;
+  background: var(--handmade-fibers) center / 3rem,
+    linear-gradient(140deg, #b84b43, #8d303a 83%);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 1px 0 #e4926f71, inset 0 -1px #722a3440;
+}
+
+.handmade-box-ribbon {
+  position: absolute;
+  inset: 0 43% 0 42%;
+  background: var(--handmade-fibers) center / 3rem,
+    linear-gradient(83deg, #c78428 0%, #e8aa3d 12%, #f4c55d 45%, #eaae40 92%, #d08a2e);
+  background-blend-mode: soft-light, normal;
+  box-shadow: 1px 1px 2px #68292645;
+  transform: skewX(-1.6deg);
+}
+
+.handmade-box-tag {
+  position: absolute;
+  top: 25%;
+  left: 58%;
+  width: 18%;
+  height: 35%;
+  transform: rotate(17deg);
+  background: var(--handmade-grain), radial-gradient(circle at 16% 50%, #b7513d 0 7%, transparent 8%),
+    linear-gradient(145deg, #fff5cd, #f5dc9c);
+  clip-path: polygon(0 50%, 22% 2%, 100% 0, 98% 97%, 25% 100%);
+}
+
+.handmade-box-lid {
+  --lid-stripe: linear-gradient(90deg, transparent 41.5%, #d8912e 42%, #f5c868 44% 55%, #e3a33b 56% 58%, transparent 58.5%);
+  position: absolute;
+  z-index: 2;
+  inset: -.4rem -.35rem auto -.35rem;
+  height: clamp(1.3rem, 6.7cqw, 1.75rem);
+  transform-origin: 50% 80%;
+  border-radius: .14rem .18rem .13rem .23rem;
+  background: var(--handmade-fibers) center / 3rem, var(--lid-stripe),
+    linear-gradient(172deg, #cf4b45, #a72d3d);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: inset 0 1px #ffad8959, 1px 3px 3px #6e29355e;
+}
+
+.handmade-box-lid::before {
+  border-radius: .16rem .23rem 0 0;
+  background: var(--handmade-fibers) center / 3rem, var(--lid-stripe),
+    linear-gradient(160deg, #ed8367, #d75850);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: inset 0 1px #ffcd9859;
+}
+
+.handmade-box-lid::after {
+  border-radius: 0 .16rem .18rem 0;
+  background: var(--handmade-fibers) center / 3rem,
+    linear-gradient(145deg, #b74947, #842d3b);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 1px 0 #fb9d6a3b, 1px 2px 1px #6d2d3254;
+}
+
+.handmade-box-bow {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + var(--handmade-box-top) * .4);
+  left: calc(48% + var(--handmade-box-depth) * .39);
+  width: clamp(.9rem, 4.2cqw, 1.2rem);
+  height: clamp(.69rem, 3.2cqw, .92rem);
+  transform: translateX(-50%) rotate(-9deg);
+  border-radius: 45% 35% 30% 55%;
+  background: var(--handmade-fibers) center / 3rem, linear-gradient(165deg, #ffd474, #d89a33);
+  background-blend-mode: soft-light, normal;
+  box-shadow: .1rem .16rem .16rem #8d44195e;
+}
+
+.handmade-box-bow::before,
+.handmade-box-bow::after {
+  position: absolute;
+  z-index: -1;
+  bottom: 29%;
+  width: clamp(1.85rem, 8.8cqw, 2.45rem);
+  height: clamp(1.02rem, 4.9cqw, 1.35rem);
+  border: clamp(.29rem, 1.25cqw, .42rem) solid var(--handmade-gift-gold);
+  box-shadow: inset 1px 2px 1px #bc7b30, 0 2px 2px #8b431a73;
+  content: "";
+}
+
+.handmade-box-bow::before {
+  right: 44%;
+  transform: rotate(26deg);
+  border-radius: 58% 50% 34% 48%;
+  border-top-color: #ffce65;
+  border-bottom-color: #d99934;
+}
+
+.handmade-box-bow::after {
+  left: 55%;
+  transform: rotate(-29deg);
+  border-radius: 33% 56% 48% 46%;
+  border-top-color: #ffd471;
+  border-bottom-color: #ce8a28;
+}
+
+.handmade-pop-up {
+  position: absolute;
+  z-index: 2;
+  inset: 9% 5% auto;
+  height: calc(var(--handmade-box-mouth) - 9% + .9rem);
+  transform-origin: center bottom;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.handmade-letter {
+  position: absolute;
+  z-index: 6;
+  inset: auto 6% 3.55rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(105%) rotate(3deg);
+}
+
+.handmade-letter::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1% -1% -3%;
+  transform: rotate(-2.5deg);
+  border: 1px solid #9b745a73;
+  border-radius: .12rem .2rem .16rem .14rem;
+  background: var(--handmade-grain), linear-gradient(142deg, #8ec0bf, #5a949d);
+  box-shadow: .3rem .62rem .89rem #7c4b4a56;
+  content: "";
+}
+
+.handmade-message-page {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  max-height: clamp(11.7rem, 50cqw, 12.45rem);
+  min-height: clamp(7.5rem, 34cqw, 9.3rem);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #c29963 #f8eac7;
+  scrollbar-width: thin;
+  padding: clamp(.85rem, 4cqw, 1.1rem) clamp(.9rem, 5cqw, 1.45rem);
+  border: 1px solid #c39d719c;
+  border-radius: .16rem .24rem .2rem .13rem;
+  outline-offset: -4px;
+  text-align: left;
+  background: var(--handmade-grain), linear-gradient(128deg, #fff8e4, #fff0c9);
+  box-shadow: .08rem .16rem #d0ad7b, .18rem .32rem .39rem #73452a3d;
+}
+
+.handmade-message {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.handmade-message .postcard-name {
+  margin: 0 0 .38em;
+  color: #8a273a;
+  font: 800 clamp(1.18rem, 5.6cqw, 1.55rem)/1.13 var(--display);
+  letter-spacing: -.025em;
+}
+
+.handmade-message .postcard-words, .handmade-signature {
+  margin: 0;
+  font-size: clamp(.9rem, 3.9cqw, 1.03rem);
+  line-height: 1.48;
+  white-space: pre-wrap;
+}
+
+.handmade-signature {
+  margin-top: .52em;
+  color: #853a39;
+  font: clamp(1rem, 4.3cqw, 1.2rem)/1.45 "Bad Script", cursive;
+}
+
+.handmade-photo { display: block; width: min(100%, 9rem); max-height: 11rem; object-fit: contain; margin: .55rem 0 .1rem; }
+.handmade-wish { border-top: 1px solid #ac825a72; margin-top: .65rem; padding-top: .55rem; }
+
+.handmade-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.handmade-open {
+  position: absolute;
+  z-index: 7;
+  top: calc(var(--handmade-box-mouth) - var(--handmade-box-top) - 2.1rem);
+  left: 50%;
+  width: min(84cqw, 19rem);
+  height: calc(var(--handmade-box-height) + var(--handmade-box-top) + 5.65rem);
+  transform: translateX(-50%);
+  appearance: none;
+  display: grid;
+  place-items: end center;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  outline-offset: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.handmade-open-label {
+  display: block;
+  min-width: max-content;
+  padding: .66rem 1.2rem;
+  border: 1px solid #772630f5;
+  border-radius: 1.4rem;
+  color: #fff8e8;
+  background: #8f293b;
+  box-shadow: 0 .15rem .25rem #4e2d2236;
+  font-size: .85rem;
+  font-weight: 750;
+}
+
+.handmade-open:is(:hover, :focus-visible) .handmade-open-label { background: #6e1d2b; }
+.handmade-open:disabled .handmade-open-label { opacity: .85; }
+
+.handmade-music {
+  position: absolute;
+  z-index: 7;
+  bottom: .45rem;
+  right: .55rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid #995a40a1;
+  border-radius: 50%;
+  color: #753340;
+  background: #fff2d9;
+  font: 1.08rem/1 var(--body);
+}
+
+.handmade-music[aria-pressed="true"] { background: #863542; color: #fff6df; }
+.paper-red { --paper-piece: #b62940; --paper-edge: #871d32; }
+.paper-coral { --paper-piece: #e55753; --paper-edge: #b73f3b; }
+.paper-teal { --paper-piece: #176d7b; --paper-edge: #154e58; }
+.paper-blue { --paper-piece: #2b97b1; --paper-edge: #226478; }
+.paper-gold { --paper-piece: #e9a627; --paper-edge: #af781c; }
+.paper-yellow { --paper-piece: #f3cf64; --paper-edge: #c7993a; }
+
+.handmade-birthday[data-open] .handmade-box-lid {
+  transform: translate(48%, 187%) rotate(26deg) scale(.65);
+}
+
+.handmade-birthday[data-open] :is(.handmade-headline, .handmade-pop-up) { opacity: 1; }
+.handmade-birthday[data-animate] .handmade-box-lid { animation: handmade-lid-lift .62s cubic-bezier(.21,.72,.44,1) both; }
+.handmade-birthday[data-animate] .handmade-headline { animation: handmade-title .45s .69s cubic-bezier(.17,.77,.43,1.23) both; }
+.handmade-birthday[data-animate] .handmade-pop-up { animation: handmade-popup .45s .16s ease-out both; }
+.handmade-birthday[data-animate] :is(.handmade-gift, .handmade-pop-up) {
+  transition: translate .65s ease-out;
+}
+
+.handmade-birthday[data-letter] :is(.handmade-gift, .handmade-pop-up) { translate: 0 -.7rem; }
+
+.handmade-birthday[data-letter] .handmade-letter {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+}
+
+.handmade-birthday[data-animate][data-letter] .handmade-letter {
+  animation: handmade-letter-arrives .65s cubic-bezier(.2,.73,.26,1.12) both;
+}
+
+.handmade-birthday[data-animate][data-letter] .handmade-ink {
+  animation: handmade-ink-reveal .35s ease-out both;
+}
+
+@keyframes handmade-lid-lift {
+  0% { transform: none; }
+  20% { transform: translate(-2%, -70%) rotate(-9deg); }
+  57% { transform: translate(49%, -152%) rotate(28deg) scale(.81); }
+  90% { transform: translate(49%, 185%) rotate(31deg) scale(.65); }
+  100% { transform: translate(48%, 187%) rotate(26deg) scale(.65); }
+}
+
+@keyframes handmade-title {
+  from { opacity: 0; transform: translateY(.5rem) scale(.94) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes handmade-popup {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes handmade-letter-arrives {
+  0% { opacity: 0; transform: translateY(105%) rotate(3deg); }
+  34% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes handmade-ink-reveal {
+  from { opacity: 0; color: #c09133; text-shadow: 0 0 .6em #d79820; }
+  44% { opacity: 1; color: #aa6919; text-shadow: 0 0 .35em #e3a728; }
+  to { opacity: 1; color: inherit; text-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handmade-birthday *, .handmade-birthday *::before, .handmade-birthday *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

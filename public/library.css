@@ -1,0 +1,6 @@
+.library-list { display: grid; gap: 1rem; margin: 0 0 1.5rem; list-style: none; padding: 0; }
+.library-entry { display: grid; gap: .3rem; padding: .7rem .9rem; overflow-wrap: anywhere; }
+.library-entry small { color: var(--quiet); font-size: .9rem; font-weight: 500; }
+.library-entry + .text-button { margin-top: .5rem; }
+.library-list input { width: 100%; min-width: 0; }
+

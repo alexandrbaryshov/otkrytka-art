@@ -1,0 +1,271 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium, expect } from '@playwright/test';
+
+const base = new URL(process.env.OTDUSHI_TEST_URL || 'http://127.0.0.1:3000');
+assert.ok(['127.0.0.1', '[::1]', 'localhost'].includes(base.hostname), 'Use a local test server');
+const config = await (await fetch(new URL('/api/config', base))).json();
+assert.ok(['disabled', 'test'].includes(config.payments), 'Use an isolated instance with sales disabled');
+const captureDir = process.env.OTDUSHI_SCREENSHOTS;
+if (captureDir) await mkdir(captureDir, {recursive: true});
+const browser = await chromium.launch({channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true});
+
+async function inspect(page, screen) {
+  const metrics = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth,
+  }));
+  assert.ok(metrics.document <= metrics.viewport + 1, screen + ' exceeds the viewport');
+  await page.evaluate(() => document.fonts.ready);
+  if (captureDir) {
+    await page.screenshot({path: join(captureDir, page.viewportSize().width + '-' + screen + '.png'), animations: 'disabled'});
+  }
+}
+
+async function copiedUrl(page, button, route) {
+  await button.click();
+  const getText = () => page.evaluate(() => navigator.clipboard.readText());
+  await expect.poll(getText).toContain('/' + route + '/');
+  const text = await getText();
+  const url = new URL(text.slice(text.lastIndexOf('http')).trim());
+  assert.equal(url.origin, base.origin);
+  assert.ok(url.pathname.startsWith('/' + route + '/'));
+  return url.href;
+}
+
+async function contribute(page, link, message, name) {
+  await page.goto(link);
+  await page.getByLabel('Ваше пожелание').fill(message);
+  await page.getByLabel('Как вас подписать?').fill(name);
+  await page.getByRole('button', {name: 'Добавить пожелание'}).click();
+  await expect(page.getByRole('heading', {name: 'Ваши слова в открытке'})).toBeVisible();
+}
+
+async function pdf(page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', {name: /PDF/}).click(),
+  ]);
+  assert.match(download.suggestedFilename(), /\.pdf$/i);
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.length > 1000);
+}
+
+async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anime') {
+  const team = mode === 'team';
+  const funny = design === 'funny';
+  const gatsby = design === 'hero';
+  const options = {
+    viewport, isMobile: team, hasTouch: team, reducedMotion: team ? 'reduce' : 'no-preference',
+    permissions: ['clipboard-read', 'clipboard-write'], locale: 'ru-RU', baseURL: base.origin,
+  };
+  const authorContext = await browser.newContext(options);
+  const guestContext = await browser.newContext(options);
+  const author = await authorContext.newPage();
+  const guest = await guestContext.newPage();
+  const errors = [];
+  for (const page of [author, guest]) {
+    page.setDefaultTimeout(10000);
+    page.on('pageerror', error => errors.push(error.message));
+  }
+
+  try {
+    await author.goto('/');
+    if (!team) {
+      const skip = author.getByRole('button', {name: 'Пропустить вступление'});
+      await expect(skip).toBeVisible();
+      await skip.click();
+    }
+    const chooseMode = author.locator('[data-mode="' + mode + '"]');
+    await expect(chooseMode).toBeVisible();
+    await inspect(author, 'home');
+    const cover = author.getByRole('button', {name: 'Бумажные воздушные шары'});
+    await cover.click();
+    const coverPreview = author.getByRole('dialog', {name: 'Бумажные воздушные шары'});
+    await expect(coverPreview.locator('img')).toBeVisible();
+    await coverPreview.getByRole('button', {name: 'Закрыть'}).click();
+    await expect(cover).toBeFocused();
+    await chooseMode.click();
+    await author.locator('[data-action="holiday-next"]').click();
+    const selection = author.locator('#theme-caption');
+    await expect(selection).toBeVisible();
+    await expect(selection).toHaveText(/\S/);
+    const first = await selection.textContent();
+    await author.locator('[data-theme-shift="1"]').click();
+    await expect(selection).not.toHaveText(first);
+    await author.locator('#cards-track').focus();
+    await author.keyboard.press('ArrowLeft');
+    await expect(selection).toHaveText(first);
+    if (gatsby) {
+      await author.keyboard.press('ArrowLeft');
+      await author.keyboard.press('ArrowLeft');
+      await expect(selection).toHaveText('в стиле Великого Гетсби');
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp');
+      await inspect(author, 'gatsby-carousel');
+    } else if (funny) {
+      await author.keyboard.press('ArrowLeft');
+      await expect(selection).toHaveText('Шуточная');
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/funny/funny-birthday-cover.webp');
+    } else if (!team) {
+      await author.keyboard.press('ArrowRight');
+      await expect(selection).toHaveText('В стиле аниме');
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/anime/anime-birthday-cover.webp');
+    } else {
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/soviet/soviet-birthday-cover.webp');
+    }
+    await inspect(author, 'carousel');
+    await author.locator('[data-action="theme-next"]').click();
+    await author.waitForURL('**/create/*');
+    await author.locator('#recipient-name').fill('Варя');
+    await author.locator('#greeting-text').fill('Спасибо за наши воскресные прогулки!');
+    await author.locator('#signature').fill('Катя');
+    await expect(author.locator('#save-status')).toHaveText('Черновик сохранён');
+    await author.reload();
+    await expect(author.locator('#recipient-name')).toHaveValue('Варя');
+    await expect(author.locator('#greeting-text')).toHaveValue('Спасибо за наши воскресные прогулки!');
+    await inspect(author, 'editor');
+
+    let invite;
+    if (team) {
+      invite = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать приглашение'}), 'join');
+      await contribute(guest, invite, 'Спасибо за утренний кофе!', 'Женя');
+      await author.locator('[data-action="refresh-wishes"]').click();
+      await expect(author.locator('#wish-list')).toContainText('Женя');
+    }
+    await author.locator('#card-form button[type="submit"]').click();
+    await expect(author.locator('#finished-card')).toContainText('Варя');
+    await inspect(author, 'preview');
+    if (team || funny || gatsby) {
+      const preview = author.locator('#finished-card ' + design + '-birthday');
+      const greeting = preview.getByText('Спасибо за наши воскресные прогулки!', {exact: true});
+      await expect(greeting).toBeHidden();
+      if (team) await author.emulateMedia({reducedMotion: 'no-preference'});
+      await preview.getByRole('button', {name: 'Открыть открытку'}).click();
+      await expect(preview.locator('video')).toBeVisible();
+      await expect(greeting).toBeHidden();
+      await preview.getByRole('button', {name: 'К поздравлению'}).click();
+      await expect(greeting).toBeVisible();
+      if (team) await author.emulateMedia({reducedMotion: 'reduce'});
+    }
+    if (config.payments === 'disabled') {
+      await expect(author.locator('#preview-checkout')).toBeDisabled();
+      return;
+    }
+    await author.locator('#preview-checkout').click();
+    await author.locator('#buyer-email').fill('qa@example.invalid');
+    await author.locator('#pay-button').click();
+    await author.waitForURL('**/test-bank/*');
+    await inspect(author, 'test-bank');
+    if (!team) {
+      await author.getByRole('button', {name: 'Отменить'}).click();
+      await author.getByRole('button', {name: 'Повторить оплату'}).click();
+    }
+    await author.getByRole('button', {name: 'Подтвердить тестовый заказ'}).click();
+    await author.waitForURL('**/orders/*');
+    if (team) {
+      await expect(author.getByRole('heading', {name: 'Оплачено, сбор открыт'})).toBeVisible();
+      await contribute(guest, invite, 'До новых путешествий!', 'Лёша');
+      await author.getByRole('button', {name: 'Вручить открытку'}).click();
+      await expect(author.getByText('До новых путешествий!', {exact: true})).toBeVisible();
+      await expect(author.getByRole('button', {name: 'Вручить открытку'})).toBeVisible();
+      await author.getByRole('button', {name: 'Вручить открытку'}).click();
+      await guest.goto(invite);
+      await expect(guest.getByRole('heading', {name: 'Сбор завершён'})).toBeVisible();
+    } else {
+      const skip = author.getByRole('button', {name: 'Пропустить видео'});
+      await expect(skip).toBeVisible();
+      await skip.click();
+    }
+    await expect(author.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
+    await inspect(author, 'order');
+    const gift = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать ссылку'}), 'gift');
+    await guest.goto(gift);
+    await expect(guest.getByText('Варя', {exact: true})).toHaveCount(0);
+    if (team) await guest.emulateMedia({reducedMotion: 'no-preference'});
+    const film = guest.locator(design + '-birthday');
+    const animation = film.locator('video');
+    const greeting = film.getByRole('region', {name: 'Поздравление'});
+    const words = greeting.getByText('Спасибо за наши воскресные прогулки!', {exact: true});
+    await guest.getByRole('button', {name: 'Открыть открытку'}).click();
+    await expect(animation).toBeVisible();
+    await expect.poll(() => animation.evaluate(video => video.currentTime)).toBeGreaterThan(.5);
+    await expect(words).toBeHidden();
+    if (funny) {
+      await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
+      await animation.evaluate(video => { video.playbackRate = 4; });
+    }
+    if (gatsby) {
+      await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
+      await expect.poll(() => animation.evaluate(video => video.currentTime), {timeout: 13000}).toBeGreaterThan(10);
+      await expect(words).toBeHidden();
+    }
+    await expect(words).toBeVisible({timeout: 20000});
+    await expect(greeting.getByText('Катя', {exact: true})).toBeVisible();
+    assert.ok(await animation.evaluate(video => video.ended), 'Greeting appears after the video ends');
+    await expect(animation).toBeHidden();
+    const audio = await film.evaluate(card => ({playing: !card.audio.paused, duration: card.audio.duration}));
+    if (funny) {
+      assert.ok(!audio.playing && Math.abs(audio.duration - 31.5) < .15, 'The instrumental ends with the video');
+      await expect(film.getByAltText('Диско-шар и надпись «С днем рождения»')).toBeVisible();
+      await inspect(guest, 'funny-gift');
+    } else if (gatsby) {
+      assert.ok(!audio.playing && Math.abs(audio.duration - 15) < .05, 'The Gatsby song plays for the 15-second show');
+      await expect(film.getByAltText('Тост Гетсби и золотая надпись «С днем рождения!»')).toBeVisible();
+      await inspect(guest, 'gatsby-gift');
+      await guest.setViewportSize({width: 1440, height: 900});
+      await inspect(guest, 'gatsby-gift');
+      await guest.setViewportSize(viewport);
+    } else {
+      assert.ok(audio.playing && Math.abs(audio.duration - 20) < .15, 'Music continues after the video');
+    }
+    if (design === 'anime') {
+      await expect(guest.getByAltText('с днем рождения', {exact: true})).toBeVisible();
+      await inspect(guest, 'anime-gift');
+      await guest.setViewportSize({width: 390, height: 844});
+      await inspect(guest, 'anime-gift');
+      await guest.setViewportSize(viewport);
+    } else if (team) {
+      await expect(film.getByAltText('Полевые цветы заполняют открытку')).toBeVisible();
+      await inspect(guest, 'soviet-gift');
+      await guest.emulateMedia({reducedMotion: 'reduce'});
+    }
+    await guest.reload();
+    await guest.getByRole('button', {name: 'Сразу прочитать'}).click();
+    await expect(guest.getByRole('heading', {name: 'Варя'})).toBeVisible();
+    if (team) {
+      const stage = guest.locator('soviet-birthday .birthday-film-stage');
+      await expect(stage.getByAltText('Полевые цветы заполняют открытку')).toBeVisible();
+      const greeting = stage.getByRole('region', {name: 'Поздравление'});
+      await expect(greeting.getByText('До новых путешествий!', {exact: true})).toBeVisible();
+      const [art, overlay] = await Promise.all([stage.boundingBox(), greeting.boundingBox()]);
+      assert.ok(overlay.y >= art.y && overlay.y + overlay.height <= art.y + art.height,
+        'The Soviet birthday greeting fits over the final frame');
+    }
+    await inspect(guest, 'gift');
+    await pdf(guest);
+    await guest.getByRole('button', {name: 'Поблагодарить'}).click();
+    await guest.getByLabel(/Своя фраза/).fill('Я улыбаюсь весь день!');
+    await guest.getByRole('button', {name: 'Отправить спасибо'}).click();
+    await expect(guest.getByRole('heading', {name: 'Ваша благодарность отправлена'})).toBeVisible();
+    await author.reload();
+    await expect(author.getByText('Я улыбаюсь весь день!', {exact: true})).toBeVisible();
+    await author.getByRole('link', {name: 'Открыть благодарность'}).click();
+    await expect(author.getByRole('heading', {name: 'Вам ответили'})).toBeVisible();
+    assert.deepEqual(errors, []);
+    console.log(viewport.width + ' × ' + viewport.height + ': ' + design + ' published, PDF downloaded, reply delivered');
+  } finally {
+    await authorContext.close();
+    await guestContext.close();
+  }
+}
+
+try {
+  await check({width: 1440, height: 900}, 'personal');
+  await check({width: 390, height: 844}, 'team');
+  await check({width: 390, height: 844}, 'personal', 'funny');
+  await check({width: 390, height: 844}, 'personal', 'hero');
+} finally {
+  await browser.close();
+}
+

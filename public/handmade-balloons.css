@@ -1,0 +1,121 @@
+.handmade-bouquet {
+  --balloon-unit: clamp(1.9rem, 11.55cqw, 3.4rem);
+  --fibers: url('/assets/cards/birthday/handmade/handmade-birthday-fibers.webp');
+  position: absolute;
+  inset: 1% 0 0;
+  width: min(calc(100% - 1.1rem), 22.5rem);
+  margin-inline: auto;
+  isolation: isolate;
+}
+
+.handmade-stem {
+  position: absolute;
+  inset: 0;
+  transform-origin: 51% 94%;
+}
+
+.handmade-stem::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #856343, #d3a96a 49%, #a47742 72%, #957042);
+  clip-path: polygon(calc(var(--x) - .15%) var(--y), calc(var(--x) + .2%) var(--y), 51.25% 95%, 50.9% 95%);
+  content: "";
+}
+
+.handmade-balloon {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--balloon-unit) * var(--size));
+  aspect-ratio: .79;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(var(--tilt));
+  filter: drop-shadow(.11rem .12rem .08rem #5b2a2040) drop-shadow(.19rem .34rem .32rem #59342348);
+}
+
+.handmade-balloon::after {
+  position: absolute;
+  top: 94%;
+  left: 40%;
+  width: 20%;
+  height: 15%;
+  background: var(--fibers) center / 2.5rem, linear-gradient(95deg, var(--paper-piece), var(--paper-edge));
+  background-blend-mode: soft-light, normal;
+  clip-path: polygon(45% 0, 75% 61%, 97% 89%, 59% 100%, 4% 91%, 26% 52%);
+  content: "";
+}
+
+.handmade-balloon-cutout {
+  position: absolute;
+  inset: 0;
+  perspective: 15rem;
+  perspective-origin: 50% 41%;
+}
+
+.handmade-balloon-face {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50.6%;
+  transform-origin: right;
+  transform: rotateY(-27deg);
+  border-radius: 99% 3% 1% 95% / 45% 1% 2% 51%;
+  background:
+    var(--fibers) center / 3rem,
+    linear-gradient(95deg, #fff1c828, transparent 78%, #fff5da40),
+    var(--paper-piece);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset .45px .65px #fff9da75;
+}
+
+.handmade-balloon-face + .handmade-balloon-face {
+  inset: 0 0 0 auto;
+  transform-origin: left;
+  transform: rotateY(36deg);
+  border-radius: 3% 97% 96% 2% / 2% 45% 53% 1%;
+  background:
+    var(--fibers) center / 2.7rem,
+    linear-gradient(105deg, #51201f0f, #321a2161 87%),
+    var(--paper-piece);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset .65px 0 #72312045, inset -.8px -.65px var(--paper-edge);
+}
+
+.handmade-stem:nth-child(3n + 1) .handmade-balloon-face:first-child {
+  transform: rotateY(-42deg);
+  border-top-left-radius: 100% 51%;
+}
+
+.handmade-stem:nth-child(3n + 1) .handmade-balloon-face + .handmade-balloon-face {
+  transform: rotateY(24deg);
+  border-top-right-radius: 96% 42%;
+}
+
+.handmade-birthday[data-animate] .handmade-stem {
+  --rise-delay: calc(.25s + var(--stagger));
+  --rise-time: .67s;
+  animation:
+    handmade-balloon-fly var(--rise-time) var(--rise-delay) cubic-bezier(.19,.72,.27,1.22) both,
+    handmade-sway calc(2.95s + var(--stagger) * 3) calc(var(--rise-delay) + var(--rise-time)) ease-in-out infinite alternate;
+}
+
+.handmade-birthday[data-animate] .handmade-balloon {
+  animation: handmade-paper-tremble calc(1.8s + var(--stagger) * 3) calc(var(--rise-delay) + var(--rise-time)) ease-in-out infinite;
+}
+
+@keyframes handmade-balloon-fly {
+  from { opacity: 0; transform: translateY(.68rem) scale(.17, .035) rotate(13deg); }
+  26% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes handmade-sway {
+  from { transform: none; }
+  to { transform: translateY(-.17rem) rotate(-3.6deg); }
+}
+
+@keyframes handmade-paper-tremble {
+  0%, 100% { rotate: 0deg; }
+  24% { rotate: 1.8deg; }
+  43% { rotate: -1.4deg; }
+  61% { rotate: .7deg; }
+}

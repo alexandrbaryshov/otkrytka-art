@@ -1,0 +1,73 @@
+.service-shell .primary { text-align: center; }
+.service-shell button:disabled { cursor: wait; opacity: .7; }
+.service-main {
+  width: min(100%, 65rem);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-inline: auto;
+  padding: clamp(2.2rem, 7vh, 5.5rem) clamp(1.25rem, 5vw, 3rem);
+}
+.service-main h1 { font-size: clamp(2.3rem, 5.5vw, 4.2rem); }
+.service-main h2:not(.postcard-name) { margin: 0 0 .65rem; font: 800 clamp(1.28rem, 3vw, 1.7rem)/1.24 var(--display); letter-spacing: -.025em; }
+.service-lead { margin: .85rem 0 1.4rem; color: var(--quiet); line-height: 1.6; }
+.service-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
+.service-layout > *, .service-stack > *, .service-form { min-width: 0; }
+.service-layout--order { align-items: start; }
+.service-stack { width: min(100%, 38rem); margin-inline: auto; overflow-wrap: anywhere; }
+.service-stack--gift { text-align: center; }
+.service-stack--gift > header h1 { font-size: clamp(1.75rem, 4vw, 2.8rem); margin-bottom: 1.4rem; }
+.service-stack--paper-gift { width: min(100%, 54rem); }
+.service-gift-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.service-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .85rem; margin-block: 1rem; }
+.service-stack--gift .service-actions { justify-content: center; }
+.service-links { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.1rem; }
+.service-block { padding-block: 1.5rem; border-top: 1px solid var(--hairline); }
+.service-block > :last-child { margin-bottom: 0; }
+.service-form { display: grid; text-align: left; align-items: start; gap: .85rem; }
+.service-form label { display: grid; gap: .35rem; font-weight: 650; }
+.service-form label small, .service-meta { font-weight: 400; color: var(--quiet); }
+.service-form :is(textarea,input) { margin: 0; font-weight: 400; }
+.service-form button { justify-self: start; }
+.service-form .service-actions { margin: .2rem 0; }
+.service-art { width: 100%; max-width: 23rem; justify-self: center; filter: drop-shadow(0 .75rem .65rem #76533824); }
+.service-status { position: sticky; bottom: .7rem; align-self: center; z-index: 4; margin: 0 1rem; max-width: min(92vw, 36rem); background: #fcf4e9; border: 1px solid var(--hairline); border-radius: .45rem; padding: .55rem .85rem; color: var(--ink); box-shadow: 0 4px 10px #493b3319; }
+.service-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; }
+.service-form fieldset { display: grid; gap: .4rem; border: 0; padding: 0; margin: 0; }
+.service-form legend { font-weight: 650; margin-bottom: .45rem; }
+.service-form .thank-choice { display: flex; align-items: center; gap: .65rem; padding: .6rem .8rem; background: #fffaf3; border: 1px solid var(--hairline); border-radius: .4rem; min-height: 44px; cursor: pointer; font-weight: 500; }
+.thank-choice:has(:checked) { border-color: var(--clay); background: #f5e4d6; }
+.thank-choice input { width: 1.05rem; height: 1.05rem; min-height: auto; accent-color: var(--clay); }
+.service-main details { margin-block: 1rem; }
+.disclosure-button { width: fit-content; max-width: 100%; cursor: pointer; }
+.service-main details[open] > summary { margin-bottom: .85rem; }
+.service-preview { margin-block: 1rem; }
+.service-quotes { list-style: none; padding: 0; }
+.service-quotes li + li { border-top: 1px solid var(--hairline); padding-top: .75rem; }
+.thanks-note { margin-block: 1rem; padding: clamp(1.15rem, 4vw, 2rem); border-block: 1px solid #cebbaa; background: #f7ead9; text-align: center; }
+.thanks-note p { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.thanks-note strong { display: block; font: 1.65rem/1.55 "Bad Script", cursive; }
+.service-help { font-size: .95rem; margin: 0; color: var(--quiet); }
+.service-reveal .postcard { transform-origin: top center; animation: sheet-arrives .56s var(--ease) both; }
+@keyframes sheet-arrives { from { transform: perspective(65rem) rotateX(-5deg) translateY(.75rem); opacity: .68; } }
+.service-film { padding: 0; overflow: hidden; border: 0; max-height: none; max-width: none; width: 100%; height: 100%; background: #66544e; }
+.service-film { opacity: calc(1 - var(--film-reveal, 0)); }
+.service-film::backdrop { background: transparent; }
+.service-film { isolation: isolate; }
+.service-film::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url('/assets/delivery/dispatch-poster.webp') center/cover; filter: blur(44px); scale: 1.12; }
+.service-film video { width: 100%; height: 100%; object-fit: contain; filter: blur(calc(var(--film-reveal, 0) * 12px)); }
+
+.service-film button { position: absolute; bottom: max(1rem, env(safe-area-inset-bottom)); right: max(1rem, env(safe-area-inset-right)); }
+@media (max-width: 44rem) {
+  .service-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+  .service-layout:not(.service-layout--order) .service-art { grid-row: 1; max-height: 24svh; object-fit: contain; }
+  .service-layout--order .service-preview { margin-block: 0; }
+  .service-shell .site-footer { gap: 1rem; font-size: .84rem; }
+  .service-layout--order .service-controls { display: contents; }
+  .service-layout--order .service-order-card { grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-reveal .postcard { animation: none; }
+  .service-shell *, .service-shell *::after, .service-shell *::before { scroll-behavior: auto; transition-duration: .01ms; }
+}

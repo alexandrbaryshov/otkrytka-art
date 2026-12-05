@@ -1,0 +1,198 @@
+.template--soviet-new-year .card-cover {
+  display: block;
+  padding: 0;
+  background: #174554;
+}
+
+.template--soviet-new-year .card-cover::before {
+  content: none;
+}
+
+.template--soviet-new-year .cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+soviet-new-year {
+  position: relative;
+  display: block;
+  width: min(100%, 26rem, 62svh);
+  margin-inline: auto;
+  color: #173e48;
+}
+
+.new-year-art {
+  position: relative;
+  aspect-ratio: 557 / 906;
+  background: linear-gradient(#174554 85%, #b8d7ce 88%, #609dad);
+  overflow: hidden;
+  border-radius: .3rem;
+}
+
+.new-year-art img,
+.new-year-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.new-year-message {
+  position: absolute;
+  inset: 13% 7% auto;
+  max-height: 70%;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(.65rem, 3vw, 1.4rem);
+  background: #f0fafff2;
+  border: 1px solid white;
+  border-radius: .3rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0 1.2rem #c5ecfa;
+}
+
+.new-year-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+  margin-block-start: .55rem;
+}
+
+.new-year-controls button {
+  padding: .55rem .8rem;
+  border: 1px solid #1f5261;
+  border-radius: .35rem;
+  background: #f0faff;
+  color: #173e48;
+  font: inherit;
+  cursor: pointer;
+}
+
+.owl-new-year {
+  display: block;
+  width: min(100%, 26rem, 48svh);
+  margin-inline: auto;
+}
+
+.owl-new-year video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #142231;
+  border-radius: .3rem;
+}
+
+.owl-new-year-stage {
+  position: relative;
+}
+
+.owl-new-year .new-year-message {
+  inset: 32% 7% auto;
+  max-height: 61%;
+  color: #30261a;
+  background: #fff1d9f5;
+  border-color: #dfb574;
+  box-shadow: 0 0 1.2rem #25140888;
+}
+
+.owl-new-year .new-year-message:empty {
+  display: none;
+}
+
+.nutcracker-new-year .new-year-message {
+  inset: auto 5% 5%;
+  max-height: 45%;
+  color: #fff1d9;
+  background: #341a20f5;
+  border-color: #dfb574;
+  box-shadow: 0 .4rem 1.2rem #1b0c12b8;
+}
+
+.nutcracker-new-year .postcard-words {
+  white-space: pre-wrap;
+}
+
+.paper-new-year .new-year-message {
+  inset: auto 6% 6%;
+  max-height: 55%;
+  background: url("/assets/shared/paper-grain.png"), #fff7e8;
+  color: #193456;
+  border-color: #bdcce0;
+  box-shadow: 0 .4rem 1.5rem #101f3a9c;
+}
+
+.paper-new-year .postcard-words {
+  white-space: pre-wrap;
+}
+
+.anime-new-year .new-year-message {
+  inset: auto 5% 5%;
+  max-height: 45%;
+  color: #fff2d2;
+  background: #191832f5;
+  border-color: #e6b964;
+  border-radius: .75rem;
+  box-shadow: 0 .35rem 1.2rem #090817a8;
+}
+
+.anime-new-year .postcard-words {
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .owl-new-year .new-year-message:not([hidden]) {
+    animation: owl-greeting-rise 650ms cubic-bezier(.2, .7, .25, 1) both;
+  }
+}
+
+@keyframes owl-greeting-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anime-new-year .new-year-message:not([hidden]) {
+    animation: anime-greeting-rise 280ms ease-out both;
+  }
+}
+
+@keyframes anime-greeting-rise {
+  from { opacity: .7; transform: translateY(.85rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.gatsby-new-year .new-year-message:not([hidden]) {
+  background: url("/assets/shared/paper-grain.png"), #122723;
+  border-color: #c99d51;
+  color: #fff0ca;
+  box-shadow: 0 .4rem 1.4rem #08131088;
+  animation: gatsby-wish-in .65s ease-out both;
+}
+
+.gatsby-new-year .new-year-message .postcard-words {
+  white-space: pre-wrap;
+}
+
+.gatsby-new-year .new-year-controls button {
+  border-color: #b28a49;
+  background: #172b28;
+  color: #fff0ca;
+}
+
+@keyframes gatsby-wish-in {
+  from { opacity: 0; transform: translateY(.4rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gatsby-new-year .new-year-message:not([hidden]) { animation: none; }
+}

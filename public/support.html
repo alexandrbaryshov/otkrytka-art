@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+  <title>Поддержка заказов · От души</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/service.css"><link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/support.js"></script>
+</head><body>
+<div class="shell service-shell">
+  <header class="site-header"><div class="header-inner"><a class="brand" href="/">От души</a><button type="button" class="text-button" id="logout" hidden>Выйти</button></div></header>
+  <main class="service-main admin-main">
+    <h1>Поддержка заказов</h1>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <form class="service-form" id="login" hidden>
+      <label>Логин сотрудника<input name="login" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Войти</button>
+    </form>
+    <form class="service-form" id="search" hidden>
+      <label>Номер заказа<input name="order" autocomplete="off" required maxlength="32" spellcheck="false"></label>
+      <button class="primary">Найти заказ</button>
+    </form>
+    <div id="order" hidden>
+      <section class="report-section"><h2>Заказ</h2><p id="summary"></p><p id="delivery"></p></section>
+      <form class="service-form report-section" id="action">
+        <h2>Действие с заказом</h2>
+        <label>Что нужно сделать<select name="type"><option value="correction">Исправить имя или пожелание</option><option value="refund">Зафиксировать полный тестовый возврат</option></select></label>
+        <label id="name-row">Имя получателя<input name="name" maxlength="70" required></label>
+        <label id="message-row">Пожелание<textarea name="message" rows="4" maxlength="1000"></textarea></label>
+        <label>Основание<textarea name="reason" rows="2" maxlength="1000" placeholder="Что согласовано с покупателем" required></textarea></label>
+        <label>Код от владельца заказа<input name="code" maxlength="12" autocomplete="off" required></label>
+        <p class="service-help" id="hint"></p>
+        <button class="primary" id="apply">Сохранить исправление</button>
+      </form>
+      <section class="report-section"><h2>Журнал обращений</h2><ul id="history"></ul></section>
+    </div>
+  </main>
+</div>
+</body></html>

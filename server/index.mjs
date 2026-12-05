@@ -1,0 +1,131 @@
+import { publicCatalog } from './catalog.mjs';
+import { publisher } from './publisher.mjs';
+import express from 'express';
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { rateLimit } from 'express-rate-limit';
+import { api,paymentMode } from './cards.mjs';
+import { installAnalytics,analytics } from './analytics.mjs';
+import { query,closeDb } from './db.mjs';
+import { admin,getCookie,cookieOptions } from './admin.mjs';
+import { support,initSupport } from './support.mjs';
+import { installMonitoring } from './monitoring.mjs';
+import { offers, digest,token,read,authorize,fail } from './domain.mjs';
+import { birthdaySceneFor, newYearSceneFor, templateFor } from '../public/templates.js';
+
+const production=process.env.NODE_ENV==='production';
+const root=path.resolve(process.env.STATIC_DIR || (production?'dist':'public'));
+if(!existsSync(path.join(root,'index.html'))) throw Error('Build the public site with npm run build.');
+if(production && !/^https:\/\//.test(process.env.PUBLIC_ORIGIN || '')) throw Error('PUBLIC_ORIGIN must start with https:// in production.');
+const app=express();
+if(production) app.set('trust proxy',1);
+app.disable('x-powered-by');
+const stopMonitoring=await installMonitoring(app);
+app.use((req,res,next)=>{
+  res.set({'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
+    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    'Permissions-Policy':'camera=(), microphone=(), geolocation=()'});
+  if(req.path.startsWith('/api/') || /^\/(create|join|orders|gift|thanks|test-bank|recover|publisher|admin|my)(\/|$)/.test(req.path))
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive'});
+  next();
+});
+app.use((req,res,next)=>{
+  let secret=getCookie(req,'ot_author');
+  if(!/^[a-zA-Z0-9_-]{32}$/.test(secret)){
+    secret=token();
+    if(req.path==='/' || req.path.startsWith('/catalog') || (req.method==='POST' && (req.path==='/api/drafts' || req.path.endsWith('/restore'))))
+      res.cookie('ot_author',secret,{...cookieOptions,maxAge:400*86400000});
+  }
+  req.owner=digest(secret);next();
+});
+app.use('/api',rateLimit({windowMs:60000,limit:350,standardHeaders:true,legacyHeaders:false,message:{error:'Слишком много запросов. Попробуйте через минуту.'}}));
+app.use('/api',(req,_res,next)=>{
+  if(!['GET','HEAD','OPTIONS'].includes(req.method)) {
+    const origin=req.get('origin');
+    const expected=process.env.PUBLIC_ORIGIN || req.protocol+'://'+req.get('host');
+    if(req.get('sec-fetch-site')==='cross-site' || (origin && origin!==expected)) fail(403,'Откройте страницу сайта заново.');
+    if (!req.is('application/json') && !(req.path.endsWith('/photo') && req.is('image/*'))) fail(415,'Неподдерживаемый тип данных.');
+  }
+  next();
+},express.json({limit:'24kb'}));
+await initSupport();
+await installAnalytics(app);
+app.use('/api/metrics',analytics);
+app.use('/api/admin',admin);
+app.use('/api/publisher',publisher);
+app.use('/api/support',support);
+app.use('/api',api);
+app.use('/api',(_req,res)=>res.status(404).json({error:'Такого адреса нет.'}));
+const page = name => path.join(root,name);
+app.get('/healthz',async(_req,res)=>{await query('SELECT 1');res.json({ok:true});});
+app.get('/robots.txt',(_req,res)=>res.type('text').send('User-agent: *\nAllow: /catalog\nDisallow: /api/\nDisallow: /admin\nDisallow: /publisher\nDisallow: /create/\nDisallow: /gift/\nDisallow: /join/\nDisallow: /orders/\nDisallow: /thanks/\nDisallow: /test-bank/\n'+(process.env.PUBLIC_ORIGIN?'Sitemap: '+process.env.PUBLIC_ORIGIN+'/sitemap.xml':'')+'\n'));
+app.get('/sitemap.xml',async(req,res)=>{
+  const url=process.env.PUBLIC_ORIGIN || 'http://localhost:'+port;
+  const urls=['/','/catalog',...(await publicCatalog()).map(theme=>'/catalog/'+theme.id)];
+  res.type('xml').send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(s=>'<url><loc>'+url+s+'</loc></url>').join('')+'</urlset>');
+});
+app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
+  let html=await readFile(page('index.html'),'utf8');
+  const entries=await publicCatalog();
+  const holiday=req.query.holiday;
+  const slug=typeof req.params.theme==='string'?req.params.theme:'';
+  const visibleEntries=entries.filter(theme=>!theme.holiday || theme.holiday===holiday);
+  const example=entries.find(theme=>theme.id===slug && (!holiday || !theme.holiday || theme.holiday===holiday));
+  const editions=JSON.stringify(entries.map(({id,version})=>[id,version]));
+  html=html.replace('id="catalog-summary"', "id='catalog-summary' data-editions='" + editions + "'");
+  html=html.replace(/(<span data-offer="(personal|team)">)[^<]+/g, (_match,tag,mode)=>tag+offers[mode]+' ₽');
+  if(slug && !example) return res.status(404).sendFile(page('missing.html'));
+  if(req.path.startsWith('/catalog')) {
+    const title=example?(birthdaySceneFor(example,'birthday')?.label || example.label):'Каталог открыток';
+    const links=visibleEntries.map(theme=>'<li><a class="text-button" href="/catalog/'+theme.id+(theme.holiday?'?holiday='+theme.holiday:'')+'">'+(birthdaySceneFor(theme,'birthday')?.label || theme.label)+'</a></li>').join('');
+    const summary='<h1>'+title+'</h1><p>Соберите и посмотрите открытку бесплатно. Личная — '+offers.personal+' ₽, коллективная — '+offers.team+' ₽ за год доступа. Сейчас доступны тестовые открытки.</p>'+
+      (slug?'<a class="primary" href="/?mode=personal&amp;theme='+slug+(example?.holiday?'&amp;holiday='+example.holiday:'')+'">Сделать такую открытку</a>':'')+'<ul>'+links+'</ul>';
+    html=html.replace('<!--catalog-summary-->',summary).replace(/<title>.*?<\/title>/,'<title>'+title+' · От души</title>');
+  }
+  res.type('html').send(html);
+});
+app.get('/gift/:id',async(req,res)=>{
+  const row=await read('gift',req.params.id);
+  if(row.refunded_at || new Date(row.expires_at)<=new Date()) return res.status(410).sendFile(page('expired.html'));
+  const card=row.publication;
+  const template=templateFor(card?.theme,card?.templateVersion);
+  if (template && (birthdaySceneFor(template, card.holiday) || newYearSceneFor(template, card.holiday)?.video)) {
+    const html=await readFile(page('service.html'),'utf8');
+    return res.type('html').send(html.replace('id="service"',`id="service" data-gift-theme="${template.id}" data-gift-edition="${template.version}" data-gift-holiday="${card.holiday}"`));
+  }
+  res.sendFile(page('service.html'));
+});
+app.get(['/join/:id','/orders/:id','/thanks/:id','/recover'],(_req,res)=>res.sendFile(page('service.html')));
+app.get('/manage/:id',(_req,res)=>{
+  res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'}).sendFile(page('manage.html'));
+});
+app.get('/my',(_req,res)=>res.sendFile(page('library.html')));
+app.get('/support',(_req,res)=>res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'}).sendFile(page('support.html')));
+app.get('/publisher',(_req,res)=>res.sendFile(page('publisher.html')));
+app.get('/admin',(_req,res)=>res.sendFile(page('admin.html')));
+app.get('/test-bank/:id',async(req,res)=>{
+  if(paymentMode!=='test') fail(404,'Тестовая касса выключена.');
+  const row=await read('id',req.params.id); await authorize(row,req);
+  if(!row.status) fail(404,'Заказ не найден.');
+  res.sendFile(page('test-bank.html'));
+});
+app.use(express.static(root,{index:false,dotfiles:'deny',maxAge:0}));
+app.use((_req,res)=>res.status(404).sendFile(page('missing.html')));
+app.use((error,req,res,_next)=>{
+  const code=error.status>=400 && error.status<600?error.status:500;
+  if(code===500) console.error('Request failed',error.name,error.code || '',error.stack?.split('\n').slice(1,3).join(' '));
+  const message=code===500?'Не удалось выполнить действие. Попробуйте ещё раз.':code===413?'Файл слишком большой. Максимум 10 МБ.':error.message;
+  res.status(code);
+  if(req.path.startsWith('/api')) return res.json({error:message,message});
+  res.sendFile(page('missing.html'));
+});
+const port=Number(process.env.PORT||3000);
+const host=process.env.HOST || '127.0.0.1';
+const server=app.listen(port,host,()=>{
+  const address=server.address();
+  console.log('От души · http://'+host+':'+(typeof address==='object'?address.port:port)+' · '+paymentMode);
+});
+function stop(){server.close(async()=>{await stopMonitoring();await closeDb();process.exit(0);});}
+process.once('SIGINT',stop);process.once('SIGTERM',stop);
+

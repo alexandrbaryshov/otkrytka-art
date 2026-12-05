@@ -1,0 +1,7 @@
+.publisher-layout { display: grid; grid-template-columns: minmax(13rem, 20rem) 1fr; align-items: start; gap: 2rem; margin-top: 2rem; }
+.publisher-layout select { font: inherit; color: var(--ink); padding: .65rem; background: #fffaf3; border: 1px solid var(--hairline); border-radius: .4rem; width: 100%; }
+.publisher-layout .service-form { width: 100%; }
+.publisher-layout .photo-test { display: flex; gap: .7rem; align-items: center; }
+.photo-test input { width: 1.2rem; min-height: 1.2rem; margin: 0; }
+.publisher-layout .finished-card { margin-top: 0; }
+@media(max-width:45rem) { .publisher-layout { grid-template-columns: 1fr; } }

@@ -1,0 +1,21 @@
+import path from 'node:path';
+import {mkdir,cp,readdir,stat,readFile} from 'node:fs/promises';
+const source=path.resolve('public');
+const dest=path.resolve('dist');
+await mkdir(dest,{recursive:true});
+await cp(source,dest,{recursive:true});
+const files=await readdir(source,{recursive:true});
+let total=0;
+for(const name of files){
+  const info=await stat(path.join(dest,name));
+  if(!info.isFile()) continue;
+  total+=info.size;
+  if(name.endsWith('.html')){
+    const html=await readFile(path.join(dest,name),'utf8');
+    for(const entry of html.matchAll(/(?:src|href)="(\/(?:assets\/[^"]+|[^"/]+\.(?:css|js)))"/g))
+      await stat(path.join(dest,entry[1]));
+  }
+}
+if(total>26*1024*1024) throw Error('Public assets exceed 26 MiB.');
+console.log('Production assets verified in dist ('+(total/1024/1024).toFixed(1)+' MiB).');
+

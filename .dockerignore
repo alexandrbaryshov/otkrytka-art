@@ -1,0 +1,14 @@
+node_modules
+dist
+data
+.env
+.env.*
+.git
+prototip1
+birthday-video-preview
+ref-fon
+ref-otkrytka
+*.md
+sources
+docs
+

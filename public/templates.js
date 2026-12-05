@@ -1,0 +1,191 @@
+export const offers = { personal: 199, team: 399 };
+
+// The first published player used a pigeon stamp for all designs.
+// Each second edition carries the motif already printed on its carousel cover.
+function originalEditions(id, label, caption, preview, symbol) {
+  const original = { id, version: 1, label, caption, preview, palette: id, symbol,
+    coverImage: null, sceneImage: '/assets/shared/pigeon.png' };
+  return {
+    published: 2,
+    versions: {
+      1: original,
+      2: { ...original, version: 2, sceneImage: null },
+    },
+  };
+}
+
+const designs = {
+  soviet: originalEditions('soviet', 'Советская открытка', 'В стиле советской открытки', 'С праздником!', 'cover-rosette'),
+  anime: originalEditions('anime', 'Аниме', 'В стиле аниме', 'Этот день — твой!', 'cover-moon'),
+  handmade: originalEditions('handmade', 'Хэндмейд', 'В стиле хэндмейд', 'С любовью', 'icon-letter'),
+  hero: originalEditions('hero', 'Супергеройская', 'В стиле супергероя', 'Герой дня!', 'cover-bolt'),
+  funny: originalEditions('funny', 'Шуточная', 'Шуточная', 'Ура, гуляем!', 'cover-smile'),
+};
+const soviet = designs.soviet;
+soviet.published = 3;
+soviet.versions[3] = {
+  ...soviet.versions[2],
+  version: 3,
+  newYearScene: {
+    caption: 'В стиле советской открытки',
+    coverImage: '/assets/cards/new-year/soviet/soviet-new-year.webp',
+  },
+  birthdayScene: {
+    caption: 'В стиле советской открытки',
+    preview: '',
+    coverImage: '/assets/cards/birthday/soviet/soviet-birthday-cover.webp',
+  },
+};
+const anime = designs.anime;
+anime.published = 4;
+anime.versions[3] = {
+  ...anime.versions[2],
+  version: 3,
+  birthdayScene: {
+    caption: 'В стиле аниме',
+    preview: '',
+    coverImage: '/assets/cards/birthday/anime/anime-birthday-cover.webp',
+  },
+};
+anime.versions[4] = {
+  ...anime.versions[3],
+  version: 4,
+  newYearScene: {
+    kind: 'anime',
+    label: 'Новогодняя открытка в стиле аниме',
+    caption: 'В стиле аниме',
+    coverImage: '/assets/cards/new-year/anime/anime-new-year.webp',
+    video: '/assets/cards/new-year/anime/anime-new-year.mp4?v=2',
+    music: '/assets/cards/new-year/anime/anime-new-year.m4a',
+  },
+};
+const handmade = designs.handmade;
+handmade.published = 4;
+handmade.versions[3] = {
+  ...handmade.versions[2],
+  version: 3,
+  birthdayScene: {
+    caption: 'Подарок на день рождения',
+    preview: 'С днём рождения!',
+    coverImage: '/assets/cards/birthday/handmade/handmade-birthday-cover.webp',
+  },
+};
+handmade.versions[4] = {
+  ...handmade.versions[2],
+  version: 4,
+  birthdayScene: {
+    kind: 'film',
+    caption: 'в бумажном стиле',
+    preview: '',
+    coverImage: '/assets/cards/birthday/paper/paper-birthday-opening.webp',
+  },
+};
+handmade.published = 5;
+handmade.versions[5] = {
+  ...handmade.versions[4],
+  version: 5,
+  newYearScene: {
+    kind: 'paper',
+    label: 'Новогодняя открытка в бумажном стиле',
+    caption: 'В бумажном стиле',
+    coverImage: '/assets/cards/new-year/paper/paper-new-year.webp',
+    video: '/assets/cards/new-year/paper/paper-new-year.mp4',
+    music: '/assets/cards/new-year/paper/paper-new-year.m4a',
+  },
+};
+const hero = designs.hero;
+hero.published = 4;
+hero.versions[3] = {
+  ...hero.versions[2],
+  version: 3,
+  birthdayScene: {
+    kind: 'film',
+    label: 'В стиле Великого Гетсби',
+    caption: 'в стиле Великого Гетсби',
+    preview: '',
+    coverImage: '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp',
+  },
+};
+hero.versions[4] = {
+  ...hero.versions[3],
+  version: 4,
+  newYearScene: {
+    label: 'В стиле Гарри Поттера',
+    caption: 'В стиле Гарри Поттера',
+    coverImage: '/assets/cards/new-year/owl/owl-new-year.webp',
+    video: '/assets/cards/new-year/owl/owl-new-year.mp4',
+    music: '/assets/cards/new-year/owl/owl-new-year-music.mp3',
+  },
+};
+const funny = designs.funny;
+funny.published = 4;
+funny.versions[3] = {
+  ...funny.versions[2],
+  version: 3,
+  birthdayScene: {
+    kind: 'film',
+    caption: 'Шуточная',
+    preview: '',
+    coverImage: '/assets/cards/birthday/funny/funny-birthday-cover.webp',
+  },
+};
+
+funny.versions[4] = {
+  ...funny.versions[3],
+  version: 4,
+  newYearScene: {
+    kind: 'gatsby',
+    label: 'В стиле Великого Гетсби',
+    caption: 'В стиле Великого Гетсби',
+    coverImage: '/assets/cards/new-year/gatsby/gatsby-new-year.webp?v=2',
+    video: '/assets/cards/new-year/gatsby/gatsby-new-year.mp4?v=6',
+    music: '/assets/cards/new-year/gatsby/jingle-bells-juliush.m4a',
+  },
+};
+
+designs.nutcracker = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'nutcracker',
+      version: 1,
+      holiday: 'new-year',
+      label: 'Щелкунчик',
+      caption: 'Сказка «Щелкунчик»',
+      palette: 'soviet',
+      newYearScene: {
+        kind: 'nutcracker',
+        label: 'Сказка «Щелкунчик»',
+        caption: 'Сказка «Щелкунчик»',
+        coverImage: '/assets/cards/new-year/nutcracker/nutcracker-new-year.webp',
+        video: '/assets/cards/new-year/nutcracker/nutcracker-new-year.mp4',
+        music: '/assets/cards/new-year/nutcracker/nutcracker-new-year.m4a',
+      },
+    },
+  },
+};
+
+export const catalog = Object.values(designs).map(design => design.versions[design.published]);
+
+// Records saved before the catalogue was versioned belong to edition 1.
+export function templateFor(id, version = 1) {
+  if (!Object.hasOwn(designs, id) || !Number.isSafeInteger(version)) return undefined;
+  return designs[id].versions[version];
+}
+
+export function editionsFor(id) {
+  return Object.hasOwn(designs, id) ? Object.values(designs[id].versions) : [];
+}
+
+export function isPaperBirthday(template, holiday) {
+  const scene = birthdaySceneFor(template, holiday);
+  return template?.id === 'handmade' && Boolean(scene) && scene.kind !== 'film';
+}
+
+export function birthdaySceneFor(template, holiday) {
+  return holiday === 'birthday' ? template?.birthdayScene : undefined;
+}
+
+export function newYearSceneFor(template, holiday) {
+  return holiday === 'new-year' ? template?.newYearScene : undefined;
+}

@@ -1,0 +1,227 @@
+anime-birthday, soviet-birthday, handmade-birthday-film, hero-birthday, funny-birthday {
+  display: block;
+  width: min(100%, 27rem);
+  margin-inline: auto;
+  color: #5f1f3d;
+}
+
+.birthday-film-stage {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 320 / 481;
+  background: #f94d97;
+  text-align: center;
+  box-shadow: 0 .6rem 1.5rem #86224e26;
+}
+
+.birthday-film-still, .birthday-film-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.birthday-film-message {
+  position: absolute;
+  inset: 58% 9% auto;
+  max-height: 62%;
+  padding: clamp(.85rem, 4vw, 1.5rem) clamp(.85rem, 4vw, 1.55rem);
+  transform: translateY(-50%);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a5275e #fff0dc;
+  background: #fff4e7f2;
+  border: 1px solid #b0446b;
+  border-radius: .25rem;
+  animation: birthday-film-reveal .45s ease-out both;
+}
+
+.birthday-film-message:empty { display: none; }
+.birthday-film-message:focus-visible { outline: 2px solid #7e1c47; outline-offset: 2px; }
+.birthday-film-message .postcard-name {
+  margin: 0;
+  color: #701d46;
+  font: 800 clamp(1.3rem, 5vw, 2.1rem)/1.2 var(--display);
+}
+.birthday-film-message .postcard-photo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 9rem;
+  margin: .8rem auto .25rem;
+  object-fit: contain;
+  border: 3px solid #fffaf3;
+}
+.birthday-film-message .postcard-wish { padding-top: .65rem; }
+.birthday-film-message .postcard-wish:first-child { padding-top: 0; }
+.birthday-film-message .postcard-wish + .postcard-wish { border-color: #b0446b55; }
+.birthday-film-message .postcard-words,
+.birthday-film-message .postcard-sign { margin: 0; line-height: 1.55; white-space: pre-wrap; }
+.birthday-film-message .postcard-sign { margin-top: .5rem; font-family: 'Bad Script', cursive; font-size: 1.12rem; }
+.birthday-film-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .95rem; }
+
+soviet-birthday {
+  color: #382e1a;
+}
+
+soviet-birthday .birthday-film-stage {
+  aspect-ratio: 3 / 4;
+  background: #b9d8e8;
+  box-shadow: 0 .6rem 1.5rem #3a492c26;
+  overflow: clip;
+}
+
+soviet-birthday .birthday-film-message {
+  inset: 50% 10% auto;
+  max-height: 76%;
+  border-color: #fbebbb;
+  background: #fff7e4f5;
+  box-shadow: 0 .35rem 1.25rem #3d261a55;
+  scrollbar-color: #a58954 #fff7e4;
+}
+
+soviet-birthday .birthday-film-message .postcard-name { color: #196385; }
+
+hero-birthday { color: #fff1d2; }
+
+hero-birthday .birthday-film-stage {
+  aspect-ratio: 3 / 4;
+  overflow: clip;
+  background: #100e0c;
+  box-shadow: 0 .6rem 1.5rem #24170640;
+}
+
+hero-birthday .birthday-film-message {
+  inset: 73% 8% auto;
+  max-height: 44%;
+  border: 3px double #cb9b58;
+  border-radius: 0;
+  background: #15100dfa;
+  scrollbar-color: #cb9b58 #15100d;
+}
+
+hero-birthday .birthday-film-message:focus-visible { outline-color: #f4d495; }
+hero-birthday .birthday-film-message .postcard-name { color: #f4d495; }
+hero-birthday .birthday-film-message .postcard-photo { border-color: #cb9b58; }
+hero-birthday .birthday-film-message .postcard-wish + .postcard-wish { border-color: #cb9b585e; }
+
+funny-birthday {
+  width: min(100%, 24rem, 45svh);
+  color: #241739;
+}
+
+funny-birthday .birthday-film-stage {
+  aspect-ratio: 9 / 16;
+  overflow: clip;
+  background: #211431;
+  box-shadow: 0 .6rem 1.5rem #21143145;
+}
+
+funny-birthday .birthday-film-message {
+  inset: 41% 7% auto;
+  max-height: 58%;
+  background: #fff5e9f7;
+  border-color: #ce9d50;
+  box-shadow: 0 .35rem 1.25rem #15102266;
+}
+
+funny-birthday .birthday-film-message .postcard-name { color: #593369; }
+
+handmade-birthday-film {
+  color: #542932;
+}
+
+handmade-birthday-film .birthday-film-stage {
+  aspect-ratio: 736 / 1038;
+  overflow: clip;
+  background: #f48a29;
+  box-shadow: 0 .6rem 1.5rem #743e2633;
+}
+
+handmade-birthday-film .birthday-film-still { object-fit: cover; }
+handmade-birthday-film .birthday-film-video { object-fit: contain; }
+handmade-birthday-film[data-phase='playing'] .birthday-film-video + .birthday-film-still {
+  opacity: var(--film-reveal, 0);
+}
+
+.birthday-cake-title {
+  position: absolute;
+  inset: 23% auto auto 50%;
+  width: 94%;
+  margin: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(-.45px -.65px .2px #fff5d5)
+    drop-shadow(.4px 1px 0 #6a412e8c) drop-shadow(1px 2.3px 1.2px #5838297a);
+}
+
+.birthday-cake-title svg { display: block; width: 100%; }
+.birthday-cake-title text {
+  font: 400 60px 'Bad Script', cursive;
+  letter-spacing: 1.5px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 4.1px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+handmade-birthday-film .birthday-film-message {
+  inset: 63% 9% auto;
+  max-height: 54%;
+  background: url('/assets/shared/paper-grain.png'), #fff8e3;
+  border-color: #d89960;
+  border-radius: .3rem .5rem .28rem .42rem;
+  box-shadow: 0 .45rem 1.25rem #5b2b2340;
+  scrollbar-color: #a04936 #fff8e3;
+}
+
+handmade-birthday-film .birthday-film-message .postcard-name { color: #873122; }
+
+.birthday-film-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  background: url('/assets/shared/paper-grain.png'), radial-gradient(ellipse, #f69132, #e97a23);
+  color: inherit;
+}
+
+.birthday-film-dialog[open] { display: grid; place-items: center; }
+.birthday-film-dialog .birthday-film-stage {
+  width: min(100%, calc(100dvh * 736 / 1038));
+  box-shadow: none;
+}
+.birthday-film-dialog .birthday-film-controls {
+  position: absolute;
+  z-index: 1;
+  inset: auto .65rem max(.85rem, env(safe-area-inset-bottom));
+}
+.birthday-film-dialog .birthday-film-message {
+  inset-inline: max(6%, calc((100% - 32rem) / 2));
+  max-height: 48%;
+}
+
+@keyframes birthday-cake-inscription {
+  from { opacity: 0; translate: 0 .6rem; scale: .94; }
+}
+
+@keyframes birthday-film-reveal { from { opacity: 0; transform: translateY(calc(-50% + .35rem)); } }
+@keyframes soviet-birthday-reveal {
+  from { opacity: 0; transform: translateY(calc(-50% + 3.5rem)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  soviet-birthday .birthday-film-message { animation: soviet-birthday-reveal .85s ease-out both; }
+  handmade-birthday-film .birthday-film-message { animation: soviet-birthday-reveal .65s ease-out both; }
+  handmade-birthday-film[data-phase='title'] .birthday-cake-title { animation: birthday-cake-inscription .65s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) { .birthday-film-message { animation: none; } }

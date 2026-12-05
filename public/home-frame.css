@@ -1,0 +1,106 @@
+/* Sunlit ripples on the postcard maker. */
+.shell { isolation: isolate; overflow: clip; }
+.shell::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 74% -65%, transparent 0 34px, #ffffff70 38px, transparent 48px 81px),
+    repeating-radial-gradient(ellipse at 1% 146%, transparent 0 60px, #fff8 73px, transparent 86px 134px);
+  filter: blur(3px); opacity: .8;
+}
+body[data-step="recipient"] .shell::after {
+  content: ""; position: absolute; z-index: -1; top: 0; left: 0; width: 60px; height: 60px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, white, #fff5caeb 6%, #fff5ca80 25%, transparent 70%);
+  offset-path: shape(from 12% 60%, curve to 78% 29% with 26% 3% / 63% 77%,
+    curve to 51% 81% with 102% 10% / 90% 92%, curve to 12% 60% with 20% 68% / 4% 93%, close);
+  animation: sunlight-drift 13s ease-in-out infinite;
+}
+@keyframes sunlight-drift { to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) { body[data-step="recipient"] .shell::after { display: none; } }
+.brand svg, .progress li::before { display: none; }
+body[data-step="recipient"] .site-footer { justify-content: flex-end; }
+body[data-step="recipient"] .site-footer > span { display: none; }
+.site-footer .text-button { background: transparent; border: 0; font-weight: 400; }
+.site-footer .text-button:hover { text-decoration: underline; }
+.site-footer .replay svg { display: none; }
+.screen--recipient {
+  display: grid; grid-template-columns: 1fr 1.05fr; gap: 4vw; align-items: center;
+  width: min(86vw, 1150px); padding-block: 40px;
+}
+.recipient-copy h1 {
+  font: 400 clamp(52px, 6.65vw, 94px)/.95 "Times New Roman", serif;
+  letter-spacing: -.045em;
+}
+.recipient-copy h1 em {
+  display: block; margin-top: .12em; color: #345d77;
+  font: 400 .82em/1.16 "Bad Script", cursive; letter-spacing: -.02em;
+}
+.recipient-subtitle { max-width: 34ch; margin: 15px 0 24px; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.35; }
+.recipient-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 510px; }
+.recipient-choices .recipient-choice {
+  display: block; min-height: 75px; padding: 14px 10px; text-align: center; color: #18394e;
+  background: linear-gradient(145deg, #f8fffdc9, #89daca77); border: 1px solid #fff9;
+  border-radius: 22px 22px 9px 22px; box-shadow: inset 0 2px 1px #fffe, 0 8px 18px #30667b28;
+}
+.recipient-choice + .recipient-choice {
+  background: linear-gradient(145deg, #fff8ffc9, #d8b9ed88); border-radius: 22px 22px 22px 9px;
+}
+.recipient-choice span { display: block; margin-top: 4px; font-size: .875rem; font-weight: 500; }
+.recipient-choice:hover, .recipient-choice:focus-visible { box-shadow: inset 0 2px 1px white, 0 13px 28px #30667b40; }
+.home-links { margin-top: 17px; }
+.home-links a { color: var(--clay); text-underline-offset: 4px; margin-inline-end: .7em; }
+.home-links p { margin: 12px 0 0; color: var(--quiet); font-size: .8125rem; }
+.fan-stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1.08; }
+.fan-stage::before {
+  content: ""; position: absolute; inset: 13% 0 9%; transform: rotate(-19deg);
+  background: #f7ffff4d; border: 1px solid #fff9; border-radius: 50%;
+  box-shadow: inset 0 3px 2px white, 0 12px 42px #428c9c26;
+}
+.fan-card {
+  position: absolute; width: 39%; aspect-ratio: .69; top: 15%; left: 30.5%; padding: 5px;
+  background: #fffefa; border-radius: 9px; box-shadow: 0 12px 24px #35657942;
+  transform: translate(var(--x), var(--y)) rotate(var(--angle)); transform-origin: 50% 90%;
+  transition: transform .3s ease;
+}
+.fan-card img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
+.fan-card:nth-child(1) { --x: -64%; --y: 12%; --angle: -23deg; z-index: 2; }
+.fan-card:nth-child(2) { --x: 0%; --y: 0%; --angle: 0deg; z-index: 3; }
+.fan-card:nth-child(3) { --x: 64%; --y: 12%; --angle: 23deg; z-index: 1; }
+.fan-stage .fan-card:is(:hover, :focus-visible) {
+  transform: translate(var(--x), calc(var(--y) - 18px)) rotate(var(--angle)); z-index: 4;
+}
+@media (max-width: 680px) {
+  .screen--recipient { width: 100%; max-width: 450px; grid-template-columns: 1fr; gap: 12px; text-align: center; padding-block: 28px 16px; }
+  .recipient-copy h1 { font-size: clamp(42px, 12vw, 58px); }
+  .recipient-subtitle { margin: 13px auto 17px; }
+  .recipient-choices .recipient-choice { min-height: 63px; padding-inline: 6px; font-size: .875rem; }
+  .home-links a { margin-inline: .25em; }
+  .fan-stage { width: min(87%, 305px); margin-inline: auto; }
+  .progress li:not([aria-current]) { display: none; }
+  .progress li[aria-current]::after { content: " · " attr(data-progress) " из 5"; font-weight: 400; }
+}
+
+.fan-card { border: 0; }
+#cover-preview {
+  width: min(90vw, 25rem); max-height: 94svh; padding: 1.25rem; color: var(--ink);
+  background: #f4faf6; border: 1px solid white; border-radius: 16px;
+}
+#cover-preview::backdrop { background: #16384bbb; }
+#cover-preview h2 { font: 400 1.8rem/1.12 Georgia, serif; margin: 0 0 .8rem; }
+#cover-preview img { width: 100%; height: min(55svh, 26rem); object-fit: contain; }
+.cover-actions { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1rem; }
+
+@font-face {
+  font-family: "Yeseva One";
+  src: url("/assets/fonts/greetings/yesevaone.woff2") format("woff2");
+  font-display: swap;
+}
+.wordmark {
+  font: 400 1em/1.25 "Yeseva One", Georgia, serif;
+  letter-spacing: -.025em;
+  color: var(--ink);
+}
+.wordmark-art {
+  color: #99452f;
+  font: 400 1.08em/1 "Bad Script", cursive;
+  letter-spacing: normal;
+}

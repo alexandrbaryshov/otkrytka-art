@@ -1,0 +1,429 @@
+@font-face {
+  font-family: "PT Serif";
+  src: url("./assets/fonts/greetings/ptserif.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  src: url("./assets/fonts/greetings/comfortaa.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Neucha";
+  src: url("./assets/fonts/greetings/neucha.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Philosopher";
+  src: url("./assets/fonts/greetings/philosopher.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Marmelad";
+  src: url("./assets/fonts/greetings/marmelad.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Literata";
+  src: url("./assets/fonts/greetings/literata.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Kurale";
+  src: url("./assets/fonts/greetings/kurale.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "El Messiri";
+  src: url("./assets/fonts/greetings/elmessiri.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Yeseva One";
+  src: url("./assets/fonts/greetings/yesevaone.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lora";
+  src: url("./assets/fonts/greetings/lora.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bellota";
+  src: url("./assets/fonts/greetings/bellota.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Caveat";
+  src: url("./assets/fonts/greetings/caveat.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Oranienbaum";
+  src: url("./assets/fonts/greetings/oranienbaum.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pangolin";
+  src: url("./assets/fonts/greetings/pangolin.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Russo One";
+  src: url("./assets/fonts/greetings/russoone.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Exo 2";
+  src: url("./assets/fonts/greetings/exo2.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PT Mono";
+  src: url("./assets/fonts/greetings/ptmono.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Oswald";
+  src: url("./assets/fonts/greetings/oswald.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Ubuntu";
+  src: url("./assets/fonts/greetings/ubuntu.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Prata";
+  src: url("./assets/fonts/greetings/prata.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Manrope";
+  src: url("./assets/fonts/greetings/manrope.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Alegreya";
+  src: url("./assets/fonts/greetings/alegreya.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./assets/fonts/greetings/cormorantgaramond.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rubik";
+  src: url("./assets/fonts/greetings/rubik.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Old Standard TT";
+  src: url("./assets/fonts/greetings/oldstandardtt.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Raleway";
+  src: url("./assets/fonts/greetings/raleway.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Marck Script";
+  src: url("./assets/fonts/greetings/marckscript.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/fonts/greetings/playfairdisplay.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poiret One";
+  src: url("./assets/fonts/greetings/poiretone.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spectral";
+  src: url("./assets/fonts/greetings/spectral.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("./assets/fonts/greetings/nunito.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lobster";
+  src: url("./assets/fonts/greetings/lobster.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Vollkorn";
+  src: url("./assets/fonts/greetings/vollkorn.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Brygada 1918";
+  src: url("./assets/fonts/greetings/brygada1918.woff2") format("woff2");
+  font-display: swap;
+}
+
+[data-greeting="birthday-soviet"] {
+  --greeting-face: "PT Serif";
+  --frame: 4px double #b66d4b;
+  --corners: 2px;
+}
+
+[data-greeting="birthday-anime"] {
+  --greeting-face: "Comfortaa";
+  --frame: 2px solid #9e76ba;
+  --corners: 16px 3px;
+}
+
+[data-greeting="birthday-handmade"] {
+  --greeting-face: "Neucha";
+  --frame: 2px dashed #b97558;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="birthday-hero"] {
+  --greeting-face: "Philosopher";
+  --frame: 5px double #c89c56;
+  --corners: 0;
+}
+
+[data-greeting="birthday-funny"] {
+  --greeting-face: "Marmelad";
+  --frame: 3px dotted #975e93;
+  --corners: 20px 8px;
+}
+
+[data-greeting="new-year-soviet"] {
+  --greeting-face: "Literata";
+  --frame: 4px double #a55247;
+  --corners: 2px;
+}
+
+[data-greeting="new-year-anime"] {
+  --greeting-face: "Rounded";
+  --frame: 2px solid #8aa2cc;
+  --corners: 16px 3px;
+}
+
+[data-greeting="new-year-handmade"] {
+  --greeting-face: "Bad Script";
+  --frame: 2px dashed #c78960;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="new-year-hero"] {
+  --greeting-face: "Kurale";
+  --frame: 5px double #a47b45;
+  --corners: 0;
+}
+
+[data-greeting="new-year-funny"] {
+  --greeting-face: "El Messiri";
+  --frame: 3px dotted #d8af65;
+  --corners: 20px 8px;
+}
+
+[data-greeting="new-year-nutcracker"] {
+  --greeting-face: "Yeseva One";
+  --frame: 6px double #a96e49;
+  --corners: 28px 28px 5px 5px;
+}
+
+[data-greeting="march-8-soviet"] {
+  --greeting-face: "Lora";
+  --frame: 4px double #b5797b;
+  --corners: 2px;
+}
+
+[data-greeting="march-8-anime"] {
+  --greeting-face: "Bellota";
+  --frame: 2px solid #ae77a3;
+  --corners: 16px 3px;
+}
+
+[data-greeting="march-8-handmade"] {
+  --greeting-face: "Caveat";
+  --frame: 2px dashed #be8792;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="march-8-hero"] {
+  --greeting-face: "Oranienbaum";
+  --frame: 5px double #b98253;
+  --corners: 0;
+}
+
+[data-greeting="march-8-funny"] {
+  --greeting-face: "Pangolin";
+  --frame: 3px dotted #98834d;
+  --corners: 20px 8px;
+}
+
+[data-greeting="february-23-soviet"] {
+  --greeting-face: "Russo One";
+  --frame: 4px double #906649;
+  --corners: 2px;
+}
+
+[data-greeting="february-23-anime"] {
+  --greeting-face: "Exo 2";
+  --frame: 2px solid #5779a3;
+  --corners: 16px 3px;
+}
+
+[data-greeting="february-23-handmade"] {
+  --greeting-face: "PT Mono";
+  --frame: 2px dashed #84734a;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="february-23-hero"] {
+  --greeting-face: "Oswald";
+  --frame: 5px double #9d7537;
+  --corners: 0;
+}
+
+[data-greeting="february-23-funny"] {
+  --greeting-face: "Ubuntu";
+  --frame: 3px dotted #64837c;
+  --corners: 20px 8px;
+}
+
+[data-greeting="anniversary-soviet"] {
+  --greeting-face: "Prata";
+  --frame: 4px double #ae7849;
+  --corners: 2px;
+}
+
+[data-greeting="anniversary-anime"] {
+  --greeting-face: "Manrope";
+  --frame: 2px solid #9291a7;
+  --corners: 16px 3px;
+}
+
+[data-greeting="anniversary-handmade"] {
+  --greeting-face: "Alegreya";
+  --frame: 2px dashed #ab826c;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="anniversary-hero"] {
+  --greeting-face: "Cormorant Garamond";
+  --frame: 5px double #be9454;
+  --corners: 0;
+}
+
+[data-greeting="anniversary-funny"] {
+  --greeting-face: "Rubik";
+  --frame: 3px dotted #91815d;
+  --corners: 20px 8px;
+}
+
+[data-greeting="wedding-soviet"] {
+  --greeting-face: "Old Standard TT";
+  --frame: 4px double #b29165;
+  --corners: 2px;
+}
+
+[data-greeting="wedding-anime"] {
+  --greeting-face: "Raleway";
+  --frame: 2px solid #aa92a8;
+  --corners: 16px 3px;
+}
+
+[data-greeting="wedding-handmade"] {
+  --greeting-face: "Marck Script";
+  --frame: 2px dashed #ba9595;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="wedding-hero"] {
+  --greeting-face: "Playfair Display";
+  --frame: 5px double #b79459;
+  --corners: 0;
+}
+
+[data-greeting="wedding-funny"] {
+  --greeting-face: "Poiret One";
+  --frame: 3px dotted #ae838f;
+  --corners: 20px 8px;
+}
+
+[data-greeting="valentine-soviet"] {
+  --greeting-face: "Spectral";
+  --frame: 4px double #a9676e;
+  --corners: 2px;
+}
+
+[data-greeting="valentine-anime"] {
+  --greeting-face: "Nunito";
+  --frame: 2px solid #a683ae;
+  --corners: 16px 3px;
+}
+
+[data-greeting="valentine-handmade"] {
+  --greeting-face: "Lobster";
+  --frame: 2px dashed #bb7775;
+  --corners: 3px 13px 6px 9px;
+}
+
+[data-greeting="valentine-hero"] {
+  --greeting-face: "Vollkorn";
+  --frame: 5px double #a96b60;
+  --corners: 0;
+}
+
+[data-greeting="valentine-funny"] {
+  --greeting-face: "Brygada 1918";
+  --frame: 3px dotted #90677f;
+  --corners: 20px 8px;
+}
+[data-greeting][data-greeting] :is(.postcard, .birthday-film-message, .new-year-message, .handmade-message) {
+  border: var(--frame);
+  border-radius: var(--corners);
+}
+[data-greeting][data-greeting] :is(.postcard-name, .postcard-words, .postcard-sign, .postcard-greeting, .handmade-signature) {
+  font-family: var(--greeting-face), Georgia, serif;
+  overflow-wrap: anywhere;
+}
+[data-greeting] .postcard-name { text-wrap: balance; }
+[data-greeting] .postcard-words { line-height: 1.55; }

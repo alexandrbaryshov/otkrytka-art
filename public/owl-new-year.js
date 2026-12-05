@@ -1,0 +1,132 @@
+import { playLetterFilm } from './film.js';
+import { fillPostcardMessage } from './postcard-message.js';
+
+class OwlNewYear extends HTMLElement {
+  setup(card, scene, { beforeOpen, afterReveal, open = false } = {}) {
+    this.beforeOpen = beforeOpen;
+    this.afterReveal = afterReveal;
+    this.className = 'owl-new-year';
+    const gatsby = scene.kind === 'gatsby';
+    const anime = scene.kind === 'anime';
+    const paper = scene.kind === 'paper';
+    this.classList.toggle('gatsby-new-year', gatsby);
+    this.classList.toggle('anime-new-year', anime);
+    this.classList.toggle('paper-new-year', paper);
+    this.classList.toggle('nutcracker-new-year', scene.kind === 'nutcracker');
+    this.setAttribute('role', 'article');
+    this.setAttribute('aria-label', scene.label);
+
+    const video = document.createElement('video');
+    video.poster = scene.coverImage;
+    video.playsInline = true;
+    video.preload = 'none';
+    video.muted = gatsby;
+    video.setAttribute('aria-label', scene.label);
+    this.audio = new Audio(scene.music);
+    this.audio.preload = 'none';
+
+    const stage = document.createElement('div');
+    stage.className = 'owl-new-year-stage';
+    this.message = document.createElement('div');
+    this.message.className = 'new-year-message';
+    this.message.setAttribute('aria-label', 'Поздравление');
+    this.message.tabIndex = -1;
+    this.message.hidden = !open;
+
+    const controls = document.createElement('div');
+    controls.className = 'new-year-controls';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.textContent = open ? 'Посмотреть открытку' : 'Открыть открытку';
+    const read = document.createElement('button');
+    read.type = 'button';
+    read.textContent = 'К поздравлению';
+    read.hidden = open;
+    const sound = document.createElement('button');
+    sound.type = 'button';
+    sound.textContent = 'Выключить музыку';
+    sound.hidden = true;
+    sound.onclick = () => {
+      this.audio.muted = !this.audio.muted;
+      sound.textContent = this.audio.muted ? 'Включить музыку' : 'Выключить музыку';
+    };
+    this.audio.onended = () => { sound.hidden = true; };
+
+    const reveal = () => {
+      this.message.hidden = false;
+      play.disabled = false;
+      play.textContent = 'Смотреть снова';
+      const moveFocus = document.activeElement === read || document.activeElement === play;
+      read.hidden = true;
+      if (moveFocus && this.message.hasChildNodes()) this.message.focus({preventScroll: true});
+      this.afterReveal?.();
+      this.afterReveal = null;
+    };
+    play.onclick = async () => {
+      play.disabled = true;
+      if (!(await this.loadCard())) {
+        play.disabled = false;
+        return;
+      }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        reveal();
+        return;
+      }
+      this.message.hidden = true;
+      read.hidden = false;
+      read.focus({preventScroll: true});
+      this.audio.currentTime = 0;
+      this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
+      this.closeFilm = playLetterFilm(this, video, scene.video, () => {
+        this.closeFilm = null;
+        if (this.isConnected) reveal();
+      });
+    };
+    read.onclick = async () => {
+      if (!(await this.loadCard())) return;
+      this.audio.pause();
+      sound.hidden = true;
+      if (this.closeFilm) this.closeFilm();
+      else reveal();
+    };
+    controls.append(play, read, sound);
+    stage.append(video, this.message);
+    this.append(stage, controls);
+    this.updateCard(card);
+  }
+
+  async loadCard() {
+    if (!this.beforeOpen) return this.isConnected;
+    this.openRequest ??= this.beforeOpen();
+    const card = await this.openRequest;
+    this.openRequest = null;
+    if (!card || !this.isConnected) return false;
+    this.beforeOpen = null;
+    this.updateCard(card);
+    return true;
+  }
+
+  updateCard(card) {
+    this.card = card;
+    this.message.replaceChildren();
+    fillPostcardMessage(this.message, card);
+  }
+
+  disconnectedCallback() {
+    this.closeFilm?.();
+    this.audio.pause();
+  }
+}
+
+customElements.define('owl-new-year', OwlNewYear);
+
+export function renderOwlNewYear(target, card, scene, options) {
+  const current = target.firstElementChild;
+  if (!options && current instanceof OwlNewYear && current.card.id === card.id) {
+    current.updateCard(card);
+    return;
+  }
+  const postcard = document.createElement('owl-new-year');
+  postcard.setup(card, scene, options);
+  target.replaceChildren(postcard);
+}
