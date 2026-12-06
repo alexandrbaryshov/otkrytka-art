@@ -1,12 +1,241 @@
-const preview = document.querySelector('#cover-preview');
-const title = document.querySelector('#cover-title');
-const artwork = preview.querySelector('img');
+import { renderCard } from './player.js';
+import { birthdaySceneFor, catalog, newYearSceneFor } from './templates.js';
 
-for (const card of document.querySelectorAll('.fan-card')) {
-  card.addEventListener('click', () => {
-    const cover = card.querySelector('img');
-    title.textContent = cover.alt;
-    artwork.src = cover.src;
-    preview.showModal();
+const byId = id => document.getElementById(id);
+const styles = [
+  ['Аниме', 'anime', 'birthday', 'anime/anime-birthday-cover'],
+  ['Бумажный стиль', 'handmade', 'new-year', 'paper/paper-new-year'],
+  ['В стиле Гэтсби', 'hero', 'birthday', 'gatsby/gatsby-birthday-cover'],
+  ['Советская открытка', 'soviet', 'birthday', 'soviet/soviet-birthday-cover'],
+  ['В стиле Гарри Поттера', 'hero', 'new-year', 'owl/owl-new-year'],
+];
+const reviews = [
+  ['Мама трижды пересмотрела открытку, а потом позвонила спросить, как я оживила бумажные домики.', 'Лена'],
+  ['Отправил сестре сову с письмом. Она сразу узнала наш любимый волшебный мир.', 'Андрей'],
+  ['Нашла открытку в советском стиле и подписала её бабушкиными словами из детства. Бабуля была в восторге!', 'Марина'],
+];
+
+function carousel(key, length, render) {
+  let current = 0;
+  function shift(delta) {
+    current = (current + delta + length) % length;
+    render(current);
+  }
+  document.querySelectorAll('[data-' + key + ']').forEach(button => {
+    button.addEventListener('click', () => shift(Number(button.dataset[key])));
+  });
+  render(current);
+}
+
+function featuredGallery(listedThemes, createDraft) {
+  const dialog = byId('featured-preview');
+  const player = byId('featured-player');
+  const create = byId('featured-create');
+  const error = byId('featured-error');
+  let selection = null;
+  let saving = false;
+  const back = byId('featured-back');
+  back.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => player.replaceChildren());
+  create.addEventListener('click', async () => {
+    if (saving || !selection) return;
+    saving = true;
+    create.disabled = true;
+    error.hidden = true;
+    try {
+      await createDraft(selection);
+    } catch (cause) {
+      error.textContent = cause.message;
+      error.hidden = false;
+    } finally {
+      saving = false;
+      create.disabled = !selection;
+    }
+  });
+
+  function preview(index) {
+    const [label,theme,holiday] = styles[index];
+    const published = listedThemes.find(item => item.id === theme);
+    const available = birthdaySceneFor(published,holiday) || newYearSceneFor(published,holiday);
+    const edition = available ? published : catalog.find(item => item.id === theme);
+    const sample = {mode:'personal', theme, holiday, templateVersion:edition.version};
+    selection = available ? sample : null;
+    byId('featured-title').textContent = label;
+    create.disabled = !available || saving;
+    error.textContent = available ? '' : 'Этот шаблон сейчас доступен только для просмотра.';
+    error.hidden = Boolean(available);
+    dialog.showModal();
+    const message = holiday === 'birthday'
+      ? 'С днём рождения! Желаю тебе здоровья, смелости для новых затей и побольше вечеров, когда все свои за одним столом.'
+      : 'С Новым годом! Пусть дома пахнет мандаринами, в гости чаще приходят друзья, а самое заветное желание обязательно сбудется.';
+    renderCard(player, {...sample, name:'Саша', message, signature:'С любовью, Света', wishes:[]}, {open:false, playOnMount:true});
+  }
+
+  const track = byId('featured-cards');
+  const count = styles.length;
+  // Two covers on each end keep the neighbours visible at the loop boundary.
+  const items = [...styles.slice(-2), ...styles, ...styles.slice(0,2)];
+  const links = items.map(([label, , holiday, cover]) => {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.setAttribute('aria-haspopup','dialog');
+    link.setAttribute('aria-label', 'Посмотреть открытку — ' + label);
+    link.draggable = false;
+    const img = new Image();
+    img.alt = '';
+    img.draggable = false;
+    img.src = '/assets/cards/' + holiday + '/' + cover + '.webp';
+    link.append(img);
+    track.append(link);
+    return link;
+  });
+  let selected = 0;
+  let stride = 0;
+  let drag = null;
+  let moved = false;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const logical = index => (index - 2 + count) % count;
+  function move(index, instant = false) {
+    track.scrollTo({left: index * stride, behavior: instant || reduced.matches ? 'instant' : 'smooth'});
+  }
+  function indicate(index) {
+    selected = logical(index);
+    links.forEach((link,i) => {
+      link.tabIndex = i === index ? 0 : -1;
+      link.style.setProperty('--tilt', (Math.sign(i - index) * 7) + 'deg');
+      link.classList.toggle('current', i === index);
+    });
+    byId('featured-caption').textContent = styles[selected][0] + ' · ' + (selected + 1) + ' / ' + count;
+  }
+  function layout() {
+    stride = links[1].offsetLeft - links[0].offsetLeft;
+    if (!stride) return;
+    move(selected + 2, true);
+    indicate(selected + 2);
+  }
+  const nearest = () => Math.max(0,Math.min(links.length - 1, Math.round(track.scrollLeft / stride)));
+  function settle() {
+    if (drag || !stride) return;
+    const index = nearest();
+    const canonical = logical(index) + 2;
+    const focused = track.contains(document.activeElement);
+    if (index !== canonical) move(canonical,true);
+    indicate(canonical);
+    if (focused) links[canonical].focus({preventScroll:true});
+  }
+  track.addEventListener('scrollend', settle);
+  track.addEventListener('scroll', () => {
+    if (stride && selected !== logical(nearest())) indicate(nearest());
+  }, {passive:true});
+  track.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    move(selected + 2 + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  track.addEventListener('pointerdown', event => {
+    moved = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag = {x:event.clientX, start:track.scrollLeft, id:event.pointerId};
+  });
+  track.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!moved && Math.abs(dx) < 5) return;
+    moved = true;
+    track.classList.add('dragging');
+    track.setPointerCapture(event.pointerId);
+    track.scrollLeft = drag.start - dx;
+  });
+  function release(event) {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const index = Math.round(drag.start / stride);
+    const target = Math.abs(dx) > 36 && nearest() === index ? index - Math.sign(dx) : nearest();
+    drag = null;
+    track.classList.remove('dragging');
+    if (moved) move(target);
+  }
+  window.addEventListener('pointerup', release);
+  track.addEventListener('pointercancel', release);
+  track.addEventListener('click', event => {
+    if (moved && event.detail) { event.preventDefault(); return; }
+    const index = links.indexOf(event.target.closest('button'));
+    if (index < 0) return;
+    move(logical(index) + 2, true);
+    indicate(logical(index) + 2);
+    links[logical(index) + 2].focus({preventScroll:true});
+    preview(logical(index));
+  });
+  layout();
+  new ResizeObserver(layout).observe(track);
+}
+
+const holidays = [
+  // Федеральные даты: https://www.consultant.ru/law/ref/calendar/proizvodstvennye/2026/
+  [1,1,'Новый год'], ...[2,3,4,5,6].map(day => [1,day,'Новогодние каникулы']),
+  [1,7,'Рождество Христово'], [1,8,'Новогодние каникулы'], [2,23,'День защитника Отечества'],
+  [3,8,'Международный женский день'], [3,20,'Международный день счастья'], [4,22,'День Земли'],
+  [5,1,'Праздник Весны и Труда'], [5,9,'День Победы'], [5,15,'Международный день семей'], [6,1,'Международный день защиты детей'], [6,12,'День России'],
+  [7,30,'Международный день дружбы'], [9,21,'Международный день мира'], [10,1,'Международный день пожилых людей'],
+  [10,5,'Всемирный день учителя'], [11,4,'День народного единства'], [11,13,'Всемирный день доброты'],
+  [12,31,'Канун Нового года'],
+];
+function calendar() {
+  const today = new Date();
+  const month = new Date(today.getFullYear(), today.getMonth(), 1);
+  const format = (date, options) => date.toLocaleDateString('ru-RU', options);
+  const upcoming = [today.getFullYear(), today.getFullYear()+1].flatMap(year => holidays.map(([m,d,name]) => ({
+    date: new Date(year,m-1,d), name,
+  }))).find(item => item.date >= new Date(today.getFullYear(),today.getMonth(),today.getDate()));
+  byId('holiday-reminder').textContent = (today.toDateString() === upcoming.date.toDateString() ? 'Сегодня' : 'Ближайший праздник') + ' — ' + upcoming.name + ', ' + format(upcoming.date,{month:'long', day:'numeric'}) + '.';
+  function draw() {
+    byId('calendar-month').textContent = format(month,{month:'long', year:'numeric'});
+    const grid = byId('calendar-grid');
+    const events = byId('calendar-events');
+    grid.replaceChildren();
+    events.replaceChildren();
+    for (const day of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']) {
+      const label = document.createElement('b');
+      label.textContent = day;
+      grid.append(label);
+    }
+    const last = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+    for (let day=1;day<=last;day++) {
+      const cell = document.createElement('span');
+      if (day===1) cell.style.gridColumnStart = String((month.getDay()+6)%7+1);
+      cell.textContent = day;
+      if (day===today.getDate() && month.getMonth()===today.getMonth() && month.getFullYear()===today.getFullYear()) cell.setAttribute('aria-current','date');
+      const holiday = holidays.find(([m,d])=>m===month.getMonth()+1 && d===day);
+      if (holiday) {
+        cell.className = 'marked-day';
+        cell.title = holiday[2];
+        const item = document.createElement('li');
+        item.textContent = format(new Date(month.getFullYear(),month.getMonth(),day),{day:'numeric',month:'long'}) + ' · ' + holiday[2];
+        events.append(item);
+      }
+      grid.append(cell);
+    }
+    if (!events.children.length) events.textContent = 'В этом месяце отмеченных праздников нет.';
+  }
+  document.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => {
+    month.setMonth(month.getMonth()+Number(button.dataset.month));
+    draw();
+  }));
+  draw();
+}
+
+export function initializeHome(listedThemes, createDraft) {
+  featuredGallery(listedThemes, createDraft);
+  carousel('review', reviews.length, index => {
+    byId('review-quote').textContent = '«' + reviews[index][0] + '»';
+    byId('review-author').textContent = reviews[index][1];
+  });
+  calendar();
+  new IntersectionObserver(([entry]) => {
+    document.querySelector('.home-dock').hidden = entry.isIntersecting;
+  }).observe(document.querySelector('.site-header'));
+  byId('home-top').addEventListener('click', () => {
+    document.querySelector('.brand').focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   });
 }

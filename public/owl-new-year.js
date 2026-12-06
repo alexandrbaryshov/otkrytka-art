@@ -62,7 +62,7 @@ class OwlNewYear extends HTMLElement {
       this.afterReveal?.();
       this.afterReveal = null;
     };
-    play.onclick = async () => {
+    this.open = async () => {
       play.disabled = true;
       if (!(await this.loadCard())) {
         play.disabled = false;
@@ -82,6 +82,7 @@ class OwlNewYear extends HTMLElement {
         if (this.isConnected) reveal();
       });
     };
+    play.onclick = this.open;
     read.onclick = async () => {
       if (!(await this.loadCard())) return;
       this.audio.pause();
@@ -129,4 +130,5 @@ export function renderOwlNewYear(target, card, scene, options) {
   const postcard = document.createElement('owl-new-year');
   postcard.setup(card, scene, options);
   target.replaceChildren(postcard);
+  if (options?.playOnMount) postcard.open();
 }

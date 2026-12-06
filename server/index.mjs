@@ -1,3 +1,4 @@
+import { deliverNextMail, mailEnabled } from './mail.mjs';
 import { purgeExpiredCards } from './retention.mjs';
 import { publicCatalog } from './catalog.mjs';
 import { publisher } from './publisher.mjs';
@@ -13,7 +14,7 @@ import { admin,getCookie,cookieOptions } from './admin.mjs';
 import { support,initSupport } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { offers, digest,token,read,authorize,fail } from './domain.mjs';
-import { birthdaySceneFor, newYearSceneFor, templateFor } from '../public/templates.js';
+import { birthdaySceneFor, newYearSceneFor, templateFor, upcomingHolidays } from '../public/templates.js';
 
 const production=process.env.NODE_ENV==='production';
 const root=path.resolve(process.env.STATIC_DIR || (production?'dist':'public'));
@@ -51,6 +52,14 @@ app.use('/api',(req,_res,next)=>{
   next();
 },express.json({limit:'24kb'}));
 await initSupport();
+let mailTimer;
+async function processMail() {
+  try { await deliverNextMail(); }
+  catch { console.error('Mail queue temporarily unavailable'); }
+  mailTimer = setTimeout(processMail,3000);
+  mailTimer.unref();
+}
+if (mailEnabled) await processMail();
 await purgeExpiredCards();
 setInterval(() => purgeExpiredCards().catch(error => console.error('Retention cleanup failed', error.message)), 60000).unref();
 await installAnalytics(app);
@@ -70,8 +79,17 @@ app.get('/sitemap.xml',async(req,res)=>{
 });
 app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   let html=await readFile(page('index.html'),'utf8');
-  const entries=await publicCatalog();
+  if (req.path==='/' && !req.query.view && !req.query.mode) {
+    const {rows}=await query('SELECT total FROM postcard_total WHERE singleton');
+    html=html.replace('id="card-total">2027', 'id="card-total">'+rows[0].total);
+  }
   const holiday=req.query.holiday;
+  if (req.path.startsWith('/catalog') && typeof holiday === 'string' && upcomingHolidays.has(holiday)) {
+    const params = new URLSearchParams({view:'holiday', mode:req.query.mode==='team'?'team':'personal', holiday});
+    if (typeof req.query.edit === 'string') params.set('edit', req.query.edit);
+    return res.redirect('/?'+params);
+  }
+  const entries=await publicCatalog();
   const slug=typeof req.params.theme==='string'?req.params.theme:'';
   const visibleEntries=entries.filter(theme=>!theme.holiday || theme.holiday===holiday);
   const example=entries.find(theme=>theme.id===slug && (!holiday || !theme.holiday || theme.holiday===holiday));
@@ -82,9 +100,9 @@ app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   if(req.path.startsWith('/catalog')) {
     const title=example?(birthdaySceneFor(example,'birthday')?.label || example.label):'Каталог открыток';
     const links=visibleEntries.map(theme=>'<li><a class="text-button" href="/catalog/'+theme.id+(theme.holiday?'?holiday='+theme.holiday:'')+'">'+(birthdaySceneFor(theme,'birthday')?.label || theme.label)+'</a></li>').join('');
-    const summary='<h1>'+title+'</h1><p>Соберите и посмотрите открытку бесплатно. Личная — '+offers.personal+' ₽, коллективная — '+offers.team+' ₽ за год доступа. Сейчас доступны тестовые открытки.</p>'+
+    const summary='<h1>'+title+'</h1><p>Соберите и посмотрите открытку бесплатно. Личная открытка — '+offers.personal+' ₽ за 90 дней доступа после вручения. Сейчас доступны тестовые открытки.</p>'+
       (slug?'<a class="primary" href="/?mode=personal&amp;theme='+slug+(example?.holiday?'&amp;holiday='+example.holiday:'')+'">Сделать такую открытку</a>':'')+'<ul>'+links+'</ul>';
-    html=html.replace('<!--catalog-summary-->',summary).replace(/<title>.*?<\/title>/,'<title>'+title+' · От души</title>');
+    html=html.replace('<!--catalog-summary-->',summary).replace(/<title>.*?<\/title>/,'<title>'+title+' · Открытка art</title>');
   }
   res.type('html').send(html);
 });
@@ -127,8 +145,8 @@ const port=Number(process.env.PORT||3000);
 const host=process.env.HOST || '127.0.0.1';
 const server=app.listen(port,host,()=>{
   const address=server.address();
-  console.log('От души · http://'+host+':'+(typeof address==='object'?address.port:port)+' · '+paymentMode);
+  console.log('Открытка art · http://'+host+':'+(typeof address==='object'?address.port:port)+' · '+paymentMode);
 });
-function stop(){server.close(async()=>{await stopMonitoring();await closeDb();process.exit(0);});}
+function stop(){clearTimeout(mailTimer);server.close(async()=>{await stopMonitoring();await closeDb();process.exit(0);});}
 process.once('SIGINT',stop);process.once('SIGTERM',stop);
 

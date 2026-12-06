@@ -6,7 +6,7 @@ const base=process.env.OTDUSHI_TEST_URL;
 test('Only the owner session can read reports, and logout revokes it',async()=>{
   const report=()=>base+'/api/admin/report?days=7';
   assert.equal((await fetch(report())).status,401);
-  const response=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:'test-owner',password:process.env.TEST_OWNER_PASSWORD})});
+  const response=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'owner@example.test',password:process.env.TEST_OWNER_PASSWORD})});
   assert.equal(response.status,200);
   const cookie=response.headers.getSetCookie()[0].split(';')[0];
   const data=await fetch(report(),{headers:{Cookie:cookie}});

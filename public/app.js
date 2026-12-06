@@ -1,4 +1,5 @@
-import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, templateFor } from '/templates.js';
+import { initializeHome } from '/home-frame.js';
+import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, templateFor, upcomingHolidays } from '/templates.js';
 import { playLetterFilm } from '/film.js';
 import { renderCard } from "/player.js";
 
@@ -44,7 +45,7 @@ function showScreen(step, { animate = true, focus = true } = {}) {
     const isCurrent = screen.dataset.screen === step;
     if (!isCurrent && !screen.hidden) {
       screen.querySelector("birthday-postcard")?.stopMusic();
-      if (screen.dataset.screen === "preview") screen.querySelector("soviet-birthday, handmade-birthday-film, hero-birthday, funny-birthday, .gatsby-new-year, .anime-new-year, .paper-new-year")?.remove();
+      if (screen.dataset.screen === "preview") find("finished-card").replaceChildren();
     }
     screen.hidden = !isCurrent;
     screen.classList.toggle("is-entering", isCurrent && animate);
@@ -83,6 +84,7 @@ function setPosition(element, offset, scale, opacity) {
 }
 
 const availableHolidays = new Set(listedThemes.map(theme => theme.holiday ?? (theme.birthdayScene ? "birthday" : undefined)));
+for (const holiday of upcomingHolidays) availableHolidays.delete(holiday);
 const holidayOptions = holidays.map((holiday, index) => {
   const option = document.createElement("div");
   option.className = "holiday-option";
@@ -188,7 +190,7 @@ function openCards(examples = false) {
   state.examples = examples;
   find("cards-heading").textContent = examples ? "Примеры открыток" : "Выбери открытку";
   find("card-holiday").textContent = examples ? "Полистай разные стили" : holidays[state.holiday].label;
-  find("theme-next").textContent = examples ? "Открыть пример" : "Выбрать открытку";
+  find("theme-next").textContent = examples ? "Открыть пример" : "Посмотреть открытку";
   selectTheme(state.theme);
   showScreen("cards");
 }
@@ -384,7 +386,6 @@ function fillEditor() {
   fields.signature.required = !team;
   document.querySelector("label[for=greeting-text]").textContent = team ? "Твои слова (необязательно)" : "Поздравление";
   document.querySelector("label[for=signature]").textContent = team ? "Твоя подпись" : "Подпись";
-  find("writing-prompt").textContent = team ? "Вспомни, что у вас однажды получилось особенно хорошо." : "Какой ваш общий момент до сих пор тебя смешит?";
   showWishes();
   updatePreview();
   savedStatus("Черновик сохранён");
@@ -404,7 +405,7 @@ function showEditorStep(step, push = false) {
       const playFirst = scene && (draft.theme === "soviet" || scene.kind === 'film');
       renderCard(find("finished-card"), draft, playFirst ? { open: false } : undefined);
     }
-    const disabled = config.payments === "disabled";
+    const disabled = config.payments === "disabled" || upcomingHolidays.has(draft.holiday);
     find("preview-note").textContent = disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "90 дней доступа по ссылке со дня вручения.";
     find("preview-checkout").disabled = disabled;
     find("preview-checkout").textContent = disabled ? "Оплата пока недоступна" : (hasTestBilling() ? "Проверить оплату · " : "Перейти к оплате · ") + price();
@@ -412,12 +413,18 @@ function showEditorStep(step, push = false) {
       if (disabled) { history.replaceState(null, "", createPath(draft.id) + "?view=preview"); step = "preview"; }
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
       find("payment-price").textContent = price();
-      find("checkout-info").textContent = "Деньги не списываются. Ссылка появится на странице заказа. Для проверки подойдёт вымышленный email.";
+      find("checkout-info").textContent = "Деньги не списываются. Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";
       find("pay-button").textContent = hasTestBilling() ? "Открыть тестовый банк" : "Перейти в банк";
     }
   }
   showScreen(step);
 }
+async function createDraft(selection) {
+  const next = await api("/api/drafts", { method:"POST", data:selection });
+  remember("otdushi:last-draft", next.id);
+  route(createPath(next.id));
+}
+
 async function createOrUpdateDraft() {
   const selection = {mode:state.mode, holiday:holidays[state.holiday].id, theme:themes[state.theme].id, templateVersion:themes[state.theme].version};
   if (editingId) {
@@ -425,22 +432,20 @@ async function createOrUpdateDraft() {
     const next = await api(draftPath(editingId), {method:"PATCH", data:{ holiday:selection.holiday, theme:selection.theme, templateVersion:selection.templateVersion, version:current.version }});
     route(createPath(next.id));
   } else {
-    const next = await api("/api/drafts", { method:"POST", data:selection });
-    remember("otdushi:last-draft", next.id);
-    route(createPath(next.id));
+    await createDraft(selection);
   }
 }
 async function chooseTheme() {
   if (!themes.length) return;
   const theme = themes[state.theme];
   if (state.examples) route("/catalog/" + theme.id + (theme.holiday ? "?holiday=" + theme.holiday : ""));
-  else await createOrUpdateDraft();
+  else route(wizardUrl("/catalog", {view:"sample", holiday:holidays[state.holiday].id, theme:theme.id, edition:theme.version, edit:editingId}));
 }
 async function selectOccasion() {
   const selected = holidays[state.holiday].id;
   if (!availableHolidays.has(selected)) return;
   const pinned = themes[state.theme];
-  if (state.pinnedTheme && (!pinned?.holiday || pinned.holiday === selected)) await createOrUpdateDraft();
+  if (state.pinnedTheme && (!pinned?.holiday || pinned.holiday === selected)) await chooseTheme();
   else route(wizardUrl("/catalog", { holiday:selected, theme:query.get("theme"), edition:query.get("edition"), edit:editingId }));
 }
 function startArrival(destination) {
@@ -460,7 +465,7 @@ function startArrival(destination) {
       document.body.append(veil);
       veil.animate([{ opacity: 1 }, { opacity: 0 }], 540).onfinish = () => veil.remove();
       if (destination === "recipient") {
-        const elements = shell.querySelectorAll(".recipient-copy > *, .fan-stage");
+        const elements = shell.querySelectorAll(".recipient-copy > *, .hero-gallery");
         elements.forEach((element, index) => element.animate([
           { translate: "0 18px", opacity: 0 },
           { translate: "0 -3px", opacity: 1, offset: 0.74 },
@@ -518,6 +523,32 @@ function goBack() {
   return route("/");
 }
 
+const writingQuestions = {
+  personal: [
+    "Какой ваш общий момент до сих пор тебя смешит?",
+    "За какую мелочь тебе давно хочется сказать спасибо?",
+    "Куда тебе хочется снова отправиться вместе?",
+    "Какая песня напоминает тебе об этом человеке и почему?",
+    "Какой день из вашей дружбы хочется прожить ещё раз?",
+    "Чего ты желаешь этому человеку в ближайший год?",
+  ],
+  team: [
+    "Какую общую победу вы до сих пор вспоминаете?",
+    "Когда помощь этого человека особенно пригодилась команде?",
+    "Какая фраза коллеги стала вашей общей шуткой?",
+    "Какой рабочий день вам хотелось бы повторить?",
+    "За что команда хочет сказать спасибо?",
+    "Чего вы хотите пожелать коллеге за пределами работы?",
+  ],
+};
+
+function showWritingQuestion() {
+  const prompt = find("writing-prompt");
+  const choices = writingQuestions[state.mode].filter(question => question !== prompt.textContent);
+  prompt.hidden = false;
+  prompt.textContent = choices[Math.floor(Math.random() * choices.length)];
+}
+
 const actions = {
   back: goBack,
   "holiday-next": selectOccasion,
@@ -528,7 +559,7 @@ const actions = {
   replay: () => startArrival(body.dataset.step),
   "skip-arrival": () => finishArrival?.(),
   dismiss: () => { find("feedback").hidden = true; },
-  suggestion: () => { find("writing-prompt").hidden = !find("writing-prompt").hidden; },
+  suggestion: showWritingQuestion,
   invite: copyInvitation,
   "refresh-wishes": refreshDraft,
   "remove-photo": () => updatePhoto(null),
@@ -609,7 +640,7 @@ find("checkout-form").addEventListener("submit", event => {
   if (config.payments === "disabled") return;
   run(async () => {
     try {
-      const result = await api(draftPath(draft.id) + "/order", {method:"POST", data:{version:reviewedVersion, email:find("buyer-email").value.trim()}});
+      const result = await api(draftPath(draft.id) + "/order", {method:"POST", data:{version:reviewedVersion, promo:find("idea-promo").value.trim(), email:find("buyer-email").value.trim()}});
       remember("otdushi:last-draft", draft.id);
       route(result.url || result.orderUrl);
     } catch (error) {
@@ -652,24 +683,33 @@ async function boot() {
     fillEditor();
     const step = query.get("view");
     showEditorStep(["payment","preview"].includes(step) ? step : "editor");
-  } else if (path === "/catalog") {
+  } else if (path === "/catalog" && query.get("view") !== "sample") {
     openCards(!query.has("mode"));
-    document.title = "Каталог открыток — От души";
-  } else if (path.startsWith("/catalog/")) {
-    const theme = themes.find(item => item.id === path.slice("/catalog/".length));
+    document.title = "Каталог открыток — Открытка art";
+  } else if (path.startsWith("/catalog/") || path === "/catalog") {
+    const theme = themes.find(item => item.id === (path === "/catalog" ? query.get("theme") : exampleId));
     if (!theme) throw new Error("Такого примера пока нет в каталоге.");
-    const holiday = holidays.find(item => item.id === theme.holiday) || holidays[0];
+    const holiday = holidays.find(item => item.id === (theme.holiday || catalogHoliday)) || holidays[0];
     const title = newYearSceneFor(theme, holiday.id)?.label || birthdaySceneFor(theme, holiday.id)?.label || theme.label;
     find("demo-title").textContent = title;
     find("demo-start").href = "/?theme=" + encodeURIComponent(theme.id) + "&edition=" + theme.version + (theme.holiday ? "&view=holiday&holiday=" + theme.holiday : "");
-    renderCard(find("demo-card"), {mode:"personal",theme:theme.id,templateVersion:theme.version,holiday:holiday.id,name:"Алёна",message:holiday.personal[0],signature:"С любовью, Маша",wishes:[]}, {open:false});
-    document.title = title + " — пример открытки · От души";
+    if (query.has("mode")) {
+      state.theme = themes.indexOf(theme);
+      find("demo-start").hidden = true;
+      find("demo-personalize").hidden = false;
+      find("demo-personalize").onclick = () => run(createOrUpdateDraft, find("demo-personalize"));
+      find("demo-back").href = wizardUrl("/catalog", {holiday:holiday.id, theme:theme.id, edition:theme.version, edit:editingId});
+    }
+    find("demo-offer").textContent = (state.mode === "team" ? "От коллектива · " : "Личная · ") + price();
+    renderCard(find("demo-card"), {mode:state.mode,theme:theme.id,templateVersion:theme.version,holiday:holiday.id,name:"Алёна",message:holiday[state.mode][0],signature:state.mode === "team" ? "Коллеги" : "С любовью, Маша",wishes:[]}, {open:false});
+    document.title = title + " — пример открытки · Открытка art";
     showScreen("demo");
   } else if (path === "/") {
     state.pinnedTheme = selectedTheme >= 0 && !editingId;
     if (query.get("view") === "holiday" || query.has("mode")) {
       showScreen("holiday");
     } else {
+      initializeHome(listedThemes, createDraft);
       const previous = recall("otdushi:last-draft");
       if (previous) { find("resume-draft").href = createPath(previous); find("resume-draft").hidden = false; }
       showScreen("recipient", { focus:false });

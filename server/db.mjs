@@ -24,12 +24,19 @@ export async function transaction(work) {
   } finally { client.release(); }
 }
 const schema = [
+  'CREATE TABLE IF NOT EXISTS postcard_total (singleton boolean PRIMARY KEY CHECK (singleton), total bigint NOT NULL)',
+  'INSERT INTO postcard_total VALUES (true, 2027) ON CONFLICT DO NOTHING',
   `CREATE TABLE IF NOT EXISTS drafts (
     id text primary key, owner text not null, invite text unique, gift text unique,
     version integer not null default 1, card jsonb not null, wishes jsonb not null default '[]',
     status text, email text, approved jsonb, publication jsonb,
     created_at timestamptz not null default now(), paid_at timestamptz,
     expires_at timestamptz, opened_at timestamptz, amount integer, refunded_at timestamptz)`,
+  `CREATE TABLE IF NOT EXISTS card_ideas (draft text PRIMARY KEY REFERENCES drafts ON DELETE CASCADE, idea text NOT NULL, code text UNIQUE NOT NULL, used boolean NOT NULL DEFAULT false)`,
+  "ALTER TABLE card_ideas ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '3 months')",
+  'ALTER TABLE card_ideas ALTER COLUMN code DROP NOT NULL',
+  'UPDATE card_ideas SET code=NULL WHERE used AND code IS NOT NULL',
+  'ALTER TABLE drafts ADD COLUMN IF NOT EXISTS review text',
   `CREATE TABLE IF NOT EXISTS replies (
     token text primary key, draft text references drafts, key text not null,
     template text not null, message text not null, created_at timestamptz default now(),
@@ -37,7 +44,11 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS mail_queue (
     id bigint generated always as identity primary key, draft text references drafts, purpose text not null,
     recipient text not null, created_at timestamptz default now(), unique(draft,purpose))`,
+  'ALTER TABLE mail_queue ADD COLUMN IF NOT EXISTS subject text, ADD COLUMN IF NOT EXISTS body text, ADD COLUMN IF NOT EXISTS sent_at timestamptz, ADD COLUMN IF NOT EXISTS retry_at timestamptz DEFAULT now()',
   `CREATE TABLE IF NOT EXISTS admin_sessions (id text primary key, expires_at timestamptz not null)`,
+  'ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS generation text',
+  'CREATE TABLE IF NOT EXISTS owner_access (email_key text PRIMARY KEY, password_hash text, generation text, requested_at timestamptz)',
+  'CREATE TABLE IF NOT EXISTS owner_links (id text PRIMARY KEY, email_key text NOT NULL REFERENCES owner_access, expires_at timestamptz NOT NULL)',
   `CREATE TABLE IF NOT EXISTS events (id bigint generated always as identity primary key,
     kind text not null, draft text, created_at timestamptz default now())`,
   'ALTER TABLE drafts ADD COLUMN IF NOT EXISTS last_activity timestamptz NOT NULL DEFAULT now()',

@@ -3,12 +3,22 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
-import { randomBytes,scryptSync } from 'node:crypto';
+import { createHash,randomBytes,scryptSync } from 'node:crypto';
 
 const directory=await mkdtemp(path.join(os.tmpdir(),'otdushi-tests-'));
 const password=randomBytes(16).toString('hex');
-const env={...process.env,NODE_ENV:'test',HOST:'127.0.0.1',PORT:'0',DATA_DIR:directory,DATABASE_URL:'',PUBLIC_ORIGIN:'',STATIC_DIR:'public',PAYMENT_MODE:'test',ADMIN_LOGIN:'test-owner',ADMIN_PASSWORD_HASH:'suite:'+scryptSync(password,'suite',64).toString('hex')};
-Object.assign(env,{SUPPORT_LOGIN:'test-support',SUPPORT_PASSWORD_HASH:env.ADMIN_PASSWORD_HASH,PUBLISHER_LOGIN:'test-publisher',PUBLISHER_PASSWORD_HASH:env.ADMIN_PASSWORD_HASH});
+const email='owner@example.test';
+const emailKey=createHash('sha256').update(email).digest('hex');
+const env={...process.env,NODE_ENV:'test',HOST:'127.0.0.1',PORT:'0',DATA_DIR:directory,DATABASE_URL:'',PUBLIC_ORIGIN:'',STATIC_DIR:'public',PAYMENT_MODE:'test',ADMIN_EMAIL_SHA256:emailKey};
+const staffHash='suite:'+scryptSync(password,'suite',64).toString('hex');
+Object.assign(env,{SUPPORT_LOGIN:'test-support',SUPPORT_PASSWORD_HASH:staffHash,PUBLISHER_LOGIN:'test-publisher',PUBLISHER_PASSWORD_HASH:staffHash});
+Object.assign(process.env,{DATA_DIR:directory,DATABASE_URL:'',NODE_ENV:'test',ADMIN_EMAIL_SHA256:emailKey});
+const {requestOwnerLink,setOwnerPassword}=await import('../server/owner-access.mjs');
+let setupToken;
+await requestOwnerLink(email,async (_address,secret)=>{setupToken=secret;});
+await setOwnerPassword(setupToken,password);
+const {closeDb}=await import('../server/db.mjs');
+await closeDb();
 const server=spawn(process.execPath,['server/index.mjs'],{env,stdio:['ignore','pipe','inherit']});
 const exited=once(server,'exit');
 try {

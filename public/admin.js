@@ -1,5 +1,6 @@
 const get = id => document.getElementById(id);
-const elements = ['login', 'report', 'unavailable', 'loading'];
+const elements = ['login', 'access', 'password', 'sent', 'report', 'unavailable', 'loading'];
+let accessToken;
 const formatter = new Intl.NumberFormat('ru-RU');
 let currentRequest = 0;
 
@@ -262,19 +263,59 @@ async function refresh() {
   }
 }
 
-get('login-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector('[type=submit]');
-  if (button.disabled) return;
-  button.disabled = true;
-  try {
-    await request('login', { login: form.elements.login.value.trim(), password: form.elements.password.value });
-    form.reset();
-    await refresh();
-    if (!get('report').hidden) get('report').querySelector('h1').focus();
-  } catch (error) { get('status').textContent = error.message; }
-  finally { button.disabled = false; }
+function openView(view) {
+  display(view);
+  get('status').textContent = '';
+  get(view).querySelector('h1').focus();
+}
+
+function openAccess() {
+  accessToken = null;
+  get('password-form').reset();
+  get('access-form').elements.email.value = get('login-form').elements.email.value;
+  openView('access');
+}
+get('open-access').addEventListener('click', openAccess);
+get('another-link').addEventListener('click', openAccess);
+for (const button of document.querySelectorAll('[data-back]'))
+  button.addEventListener('click', () => openView('login'));
+
+function handleForm(id, submit) {
+  get(id).addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('[type=submit]');
+    if (button.disabled) return;
+    button.disabled = true;
+    try { await submit(form); }
+    catch (error) { if (!form.closest('section').hidden) get('status').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+}
+handleForm('access-form', async form => {
+  const email = form.elements.email.value.trim();
+  await request('access-link', {email});
+  if (get('access').hidden) return;
+  get('login-form').elements.email.value = email;
+  openView('sent');
+});
+handleForm('password-form', async form => {
+  const password = form.elements.password.value;
+  if (password !== form.elements.confirmation.value) {
+    form.elements.confirmation.focus();
+    throw new Error('Пароли не совпадают.');
+  }
+  await request('password', {token:accessToken, password});
+  accessToken = null;
+  form.reset();
+  openView('login');
+  get('status').textContent = 'Пароль сохранён. Войдите с почтой владельца и новым паролем.';
+});
+handleForm('login-form', async form => {
+  await request('login', { email: form.elements.email.value.trim(), password: form.elements.password.value });
+  form.reset();
+  await refresh();
+  if (!get('report').hidden) get('report').querySelector('h1').focus();
 });
 get('logout').addEventListener('click', async () => {
   get('logout').disabled = true;
@@ -283,7 +324,7 @@ get('logout').addEventListener('click', async () => {
     await request('logout', {});
     display('login');
     get('status').textContent = 'Вы вышли из кабинета.';
-    get('login-form').elements.login.focus();
+    get('login-form').elements.email.focus();
   } catch (error) { get('status').textContent = error.message; }
   finally { get('logout').disabled = false; }
 });
@@ -295,4 +336,15 @@ window.addEventListener('pageshow', event => {
   display('loading');
   refresh();
 });
-refresh();
+function openMailLink() {
+  const secret = new URLSearchParams(location.hash.slice(1)).get('access');
+  if (!secret) return false;
+  accessToken = secret;
+  history.replaceState(null, '', location.pathname);
+  ++currentRequest;
+  get('password-form').reset();
+  openView('password');
+  return true;
+}
+window.addEventListener('hashchange', openMailLink);
+if (!openMailLink()) refresh();

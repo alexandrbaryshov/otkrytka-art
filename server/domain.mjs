@@ -9,7 +9,7 @@ export function field(value,max,required=false) {
   return value.trim();
 }
 export const themes = Object.fromEntries(catalog.map(({ id, label }) => [id, label]));
-export const holidays = {'birthday':'С днём рождения!', 'new-year':'С Новым годом!', 'march-8':'С 8 Марта!', 'february-23':'С 23 Февраля!', anniversary:'С юбилеем!',wedding:'С днём свадьбы!',valentine:'С Днём влюблённых!'};
+export const holidays = {'victory-day':'С Днём Победы!', 'labour-day':'С Первомаем!', 'birthday':'С днём рождения!', 'new-year':'С Новым годом!', 'march-8':'С 8 Марта!', 'february-23':'С 23 Февраля!', anniversary:'С юбилеем!',wedding:'С днём свадьбы!',valentine:'С Днём влюблённых!'};
 export { offers };
 export const event = (db,kind,id=null) => db.query('INSERT INTO events(kind,draft) VALUES($1,$2)',[kind,id]);
 export async function authorize(row,req,db={query}) {
@@ -56,6 +56,8 @@ export async function publish(db,row) {
   await db.query(`UPDATE drafts SET gift=$2,publication=$3,expires_at=now()+interval '90 days',version=version+1 WHERE id=$1`,[row.id,token(),JSON.stringify(card)]);
   await queue(db,row,'published');
   await event(db,'published',row.id);
+  await db.query(`UPDATE postcard_total SET total = total + 1 WHERE singleton
+    AND NOT EXISTS (SELECT 1 FROM events WHERE draft=$1 AND kind='test-payment')`, [row.id]);
 }
 export const queue = (db,row,purpose)=>db.query('INSERT INTO mail_queue(draft,purpose,recipient) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[row.id,purpose,row.email]);
 export const read = (column,value)=>readRow({query},column,value);

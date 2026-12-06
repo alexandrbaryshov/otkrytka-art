@@ -1,3 +1,4 @@
+import { enqueueMail } from './mail.mjs';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { query, transaction } from './db.mjs';
@@ -18,6 +19,19 @@ export async function initSupport() {
 
 export const support = express.Router();
 const auth = staffAuth('support');
+support.post('/orders/:id/idea', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
+  if (row.status !== 'paid' || !row.gift || row.refunded_at) fail(403,'Сначала завершите оформление открытки.');
+  const idea = field(req.body.idea,1000,true);
+  const result = await tx.query('INSERT INTO card_ideas(draft,idea,code) VALUES($1,$2,$3) ON CONFLICT(draft) DO UPDATE SET draft=excluded.draft RETURNING code,expires_at,idea',[row.id,idea,randomBytes(8).toString('hex').toUpperCase()]);
+  const saved = result.rows[0];
+  if (process.env.IDEAS_EMAIL) await enqueueMail(tx,row.id,'idea',process.env.IDEAS_EMAIL,'Предложение открытки',saved.idea);
+  return {code:new Date(saved.expires_at)>new Date() ? saved.code : null, expiresAt:saved.expires_at};
+})));
+support.post('/orders/:id/review', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
+  if (row.status !== 'paid' || !row.gift || row.refunded_at) fail(403,'Сначала завершите оформление открытки.');
+  await tx.query('UPDATE drafts SET review=$2 WHERE id=$1',[row.id,field(req.body.review,1000,true)]);
+  return {ok:true};
+})));
 support.post('/orders/:id/proof', async (req, res) => res.json(await withOwner(req, async (tx, row) => {
   const purpose = req.body.type;
   if (!['correction','refund'].includes(purpose)) fail(400, 'Выберите действие поддержки.');
@@ -40,12 +54,12 @@ async function order(id, db, lock = false) {
 }
 async function details(row, db) {
   const audit = await db.query('SELECT action,actor,reason,created_at FROM support_audit WHERE draft=$1 ORDER BY id DESC', [row.id]);
-  const mail = await db.query('SELECT purpose,created_at FROM mail_queue WHERE draft=$1 ORDER BY created_at', [row.id]);
+  const mail = await db.query('SELECT purpose,created_at FROM mail_queue WHERE draft=$1 AND sent_at IS NULL ORDER BY created_at', [row.id]);
   const active = row.publication || row.approved;
   return {id: row.id, status: row.status, mode: row.card.mode, version: row.version, amount: row.amount / 100,
     paidAt: row.paid_at, refundedAt: row.refunded_at, published: !!row.gift, opened: !!row.opened_at,
     expiresAt: row.expires_at, name: active?.name || '', message: active?.message || '',
-    audit: audit.rows, queuedMail: mail.rows};
+    review: row.review, audit: audit.rows, queuedMail: mail.rows};
 }
 support.get('/orders/:id', async (req, res) => {
   const db = {query};

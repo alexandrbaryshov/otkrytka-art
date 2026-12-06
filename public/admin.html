@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fcf8f0">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <title>Кабинет владельца · От души</title>
+  <title>Кабинет владельца · Открытка art</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/service.css">
   <link rel="stylesheet" href="/admin.css">
@@ -15,7 +15,7 @@
 <body>
   <div class="shell service-shell">
     <header class="site-header"><div class="header-inner">
-      <a class="brand" href="/" aria-label="От души, на главную"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 28 7l1 17-24.5 1.5zM4 9l12 9L28 8M5 24l7-8m16 7-7-8"/><path d="M16 17c-5-2.6-4.3-6 .2-4.2 3.4-2.5 5 .6-.2 4.2Z" fill="currentColor"/></svg><span>От души</span></a>
+      <a class="brand" href="/" aria-label="Открытка art, на главную"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 28 7l1 17-24.5 1.5zM4 9l12 9L28 8M5 24l7-8m16 7-7-8"/><path d="M16 17c-5-2.6-4.3-6 .2-4.2 3.4-2.5 5 .6-.2 4.2Z" fill="currentColor"/></svg><span class="wordmark">Открытка <span class="wordmark-art">art</span></span></a>
       <button class="text-button" id="logout" type="button" hidden>Выйти</button>
     </div></header>
     <main class="service-main admin-main">
@@ -23,10 +23,35 @@
       <section id="login" class="admin-login" hidden>
         <h1 tabindex="-1">Вход владельца</h1>
         <form class="service-form" id="login-form">
-          <label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+          <label>Почта владельца<input name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
           <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
           <button class="primary" type="submit">Войти</button>
         </form>
+        <button class="text-button access-switch" id="open-access" type="button">Первый вход или забыли пароль?</button>
+      </section>
+      <section id="access" class="admin-login" hidden>
+        <h1 tabindex="-1">Получить ссылку</h1>
+        <p>Отправим на почту владельца ссылку для создания или восстановления пароля. Она действует 15 минут.</p>
+        <form class="service-form" id="access-form">
+          <label>Почта владельца<input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+          <button class="primary" type="submit">Отправить письмо</button>
+        </form>
+        <button class="text-button access-switch" type="button" data-back>Вернуться ко входу</button>
+      </section>
+      <section id="password" class="admin-login" hidden>
+        <h1 tabindex="-1">Задайте пароль</h1>
+        <form class="service-form" id="password-form">
+          <label>Новый пароль<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" aria-describedby="password-hint" required></label>
+          <small id="password-hint">От 12 до 256 символов.</small>
+          <label>Повторите пароль<input name="confirmation" type="password" autocomplete="new-password" required></label>
+          <button class="primary" type="submit">Сохранить пароль</button>
+        </form>
+        <button class="text-button access-switch" type="button" id="another-link">Запросить новое письмо</button>
+      </section>
+      <section id="sent" class="admin-login" hidden>
+        <h1 tabindex="-1">Проверьте почту</h1>
+        <p>Если адрес закреплён за владельцем, ссылка придёт на него. Проверьте также папку «Спам».</p>
+        <button class="text-button access-switch" type="button" data-back>Вернуться ко входу</button>
       </section>
       <section id="report" hidden>
         <div class="report-heading"><h1 tabindex="-1">Обзор открыток</h1>
@@ -40,7 +65,7 @@
       <noscript>Для входа в кабинет включите JavaScript.</noscript>
     </main>
     <p id="status" role="status" aria-live="polite" class="service-status"></p>
-    <footer class="site-footer"><span>От души</span><a class="text-button" href="/">На главную</a></footer>
+    <footer class="site-footer"><span class="wordmark">Открытка <span class="wordmark-art">art</span></span><a class="text-button" href="/">На главную</a></footer>
   </div>
 </body>
 </html>

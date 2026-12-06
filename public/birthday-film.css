@@ -61,7 +61,7 @@ anime-birthday, soviet-birthday, handmade-birthday-film, hero-birthday, funny-bi
 .birthday-film-message .postcard-words,
 .birthday-film-message .postcard-sign { margin: 0; line-height: 1.55; white-space: pre-wrap; }
 .birthday-film-message .postcard-sign { margin-top: .5rem; font-family: 'Bad Script', cursive; font-size: 1.12rem; }
-.birthday-film-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .95rem; }
+.birthday-film-controls { gap: .6rem; margin-top: .95rem; }
 
 soviet-birthday {
   color: #382e1a;
@@ -225,3 +225,10 @@ handmade-birthday-film .birthday-film-message .postcard-name { color: #873122; }
   handmade-birthday-film[data-phase='title'] .birthday-cake-title { animation: birthday-cake-inscription .65s ease-out both; }
 }
 @media (prefers-reduced-motion: reduce) { .birthday-film-message { animation: none; } }
+
+.birthday-film-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.birthday-film-controls button { min-width: 0; padding-inline: .35rem; }
+.birthday-film-controls button:first-child, .birthday-film-controls .birthday-film-dismiss { grid-column: 1 / -1; }

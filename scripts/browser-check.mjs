@@ -66,16 +66,26 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await expect(skip).toBeVisible();
       await skip.click();
     }
-    const chooseMode = author.locator('[data-mode="' + mode + '"]');
+    const chooseMode = author.locator('.site-header [data-mode="personal"]');
     await expect(chooseMode).toBeVisible();
+    await expect(author.locator('[data-mode="team"]:visible')).toHaveCount(0);
     await inspect(author, 'home');
-    const cover = author.getByRole('button', {name: 'Бумажные воздушные шары'});
-    await cover.click();
-    const coverPreview = author.getByRole('dialog', {name: 'Бумажные воздушные шары'});
-    await expect(coverPreview.locator('img')).toBeVisible();
-    await coverPreview.getByRole('button', {name: 'Закрыть'}).click();
-    await expect(cover).toBeFocused();
-    await chooseMode.click();
+    const caption = author.locator('#featured-caption');
+    const selected = author.locator('#featured-cards button.current');
+    await selected.focus();
+    await author.keyboard.press('ArrowLeft');
+    await expect(caption).toContainText('В стиле Гарри Поттера');
+    await author.keyboard.press('ArrowRight');
+    await expect(caption).toContainText('Аниме');
+    await selected.click();
+    const example = author.getByRole('dialog', {name:'Аниме'});
+    await expect(example).toBeVisible();
+    if (!team) await example.getByRole('button', {name:'К поздравлению'}).click();
+    await expect(example.getByText('С любовью, Света')).toBeVisible();
+    await example.getByRole('button', {name:'Назад'}).click();
+    await expect(example).toHaveCount(0);
+    if (team) await author.goto('/?mode=team&view=holiday');
+    else await chooseMode.click();
     await author.locator('[data-action="holiday-next"]').click();
     const selection = author.locator('#theme-caption');
     await expect(selection).toBeVisible();
@@ -105,7 +115,16 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await inspect(author, 'carousel');
     await author.locator('[data-action="theme-next"]').click();
+    await expect(author.locator('#demo-card')).toContainText('Алёна');
+    await author.locator('#demo-personalize').click();
     await author.waitForURL('**/create/*');
+    const suggestion = author.getByRole('button',{name:'Нужна идея?'});
+    await suggestion.click();
+    const question = author.locator('#writing-prompt');
+    await expect(question).toBeVisible();
+    const firstQuestion = await question.innerText();
+    await suggestion.click();
+    await expect(question).not.toHaveText(firstQuestion);
     await author.locator('#recipient-name').fill('Варя');
     await author.locator('#greeting-text').fill('Спасибо за наши воскресные прогулки!');
     await author.locator('#signature').fill('Катя');
@@ -124,6 +143,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await author.locator('#card-form button[type="submit"]').click();
     await expect(author.locator('#finished-card')).toContainText('Варя');
+    await expect(author.locator('#preview-checkout')).toBeInViewport({ratio:1});
     await inspect(author, 'preview');
     if (team || funny || gatsby) {
       const preview = author.locator('#finished-card ' + design + '-birthday');
@@ -161,14 +181,29 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await author.getByRole('button', {name: 'Вручить открытку'}).click();
       await guest.goto(invite);
       await expect(guest.getByRole('heading', {name: 'Сбор завершён'})).toBeVisible();
-    } else {
+    }
+    await expect(author.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
+    await inspect(author, 'order');
+    await author.getByRole('button', {name: 'Поделиться подарком'}).click();
+    if (!team) {
       const skip = author.getByRole('button', {name: 'Пропустить видео'});
       await expect(skip).toBeVisible();
       await skip.click();
     }
-    await expect(author.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
-    await inspect(author, 'order');
-    const gift = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать ссылку'}), 'gift');
+    await author.getByRole('button',{name:'Отправить по почте'}).click();
+    await expect(author.getByRole('link',{name:'Открыть Gmail'})).toHaveAttribute('href',/body=.*%2Fgift%2F/);
+    const gift = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать сообщение'}), 'gift');
+    await author.getByRole('button', {name: 'Я отправил(а) ссылку'}).click();
+    await author.getByRole('button',{name:'Оставить отзыв'}).click();
+    if (viewport.width < 600) {
+      const field = await author.getByLabel('Ваш отзыв об открытке').boundingBox();
+      const row = await author.locator('.feedback-actions').boundingBox();
+      assert.ok(Math.abs(field.width-row.width)<2,'Review spans the mobile content width');
+      await inspect(author,'review-form');
+    }
+    await author.getByLabel('Ваш отзыв об открытке').fill('Получателю понравилось!');
+    await author.getByRole('button',{name:'Отправить отзыв'}).click();
+    await expect(author.getByText('Спасибо за отзыв!')).toBeVisible();
     await guest.goto(gift);
     await expect(guest.getByText('Варя', {exact: true})).toHaveCount(0);
     if (team) await guest.emulateMedia({reducedMotion: 'no-preference'});
@@ -249,7 +284,45 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
   }
 }
 
+async function checkFeaturedDrafts() {
+  const context = await browser.newContext({baseURL:base.origin, viewport:{width:390,height:844}});
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => sessionStorage.setItem('otdushi:arrival','1'));
+    const samples = [['anime','birthday'], ['handmade','new-year'], ['hero','birthday'], ['soviet','birthday'], ['hero','new-year']];
+    for (const holiday of ['labour-day','victory-day']) {
+      await page.goto('/catalog?mode=personal&holiday='+holiday);
+      await expect(page.locator('#holiday-'+holiday)).toContainText('скоро');
+      await expect(page.locator('[data-action="holiday-next"]')).toBeDisabled();
+      const response = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday}});
+      assert.equal(response.status(),409);
+    }
+    for (const [index,[theme,holiday]] of samples.entries()) {
+      await page.goto('/');
+      const selected = page.locator('#featured-cards .current');
+      for (let i=0;i<index;i++) {
+        await selected.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('#featured-caption')).toContainText((i+2)+' / 5');
+      }
+      await selected.click();
+      const dialog = page.locator('#featured-preview');
+      await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+      await dialog.getByRole('button', {name:'Хочу такую'}).click();
+      await page.waitForURL('**/create/*');
+      const draft = await (await page.request.get('/api/drafts/'+new URL(page.url()).pathname.split('/').pop())).json();
+      assert.equal(draft.theme,theme);
+      assert.equal(draft.holiday,holiday);
+      await expect(page.locator('#recipient-name')).toHaveValue('');
+    }
+    console.log('All five featured animations open their matching personal drafts');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkFeaturedDrafts();
   await check({width: 1440, height: 900}, 'personal');
   await check({width: 390, height: 844}, 'team');
   await check({width: 390, height: 844}, 'personal', 'funny');

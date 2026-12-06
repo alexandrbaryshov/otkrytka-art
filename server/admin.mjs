@@ -1,30 +1,34 @@
+import { mailEnabled, sendOwnerLink } from './mail.mjs';
+import { ownerKey, requestOwnerLink, setOwnerPassword, startOwnerSession } from './owner-access.mjs';
 import express from 'express';
 import {activityReport} from './analytics.mjs';
 import {monitorReport} from './monitoring.mjs';
-import { scrypt as derive, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import { rateLimit } from 'express-rate-limit';
 import { query } from './db.mjs';
-import { token,digest,fail } from './domain.mjs';
+import { digest,fail } from './domain.mjs';
 import { paymentMode } from './cards.mjs';
 
 /** @type {import('express').CookieOptions} */
 export const cookieOptions={httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/'};
 export const getCookie=(req,name)=> (req.headers.cookie || '').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
-const deriveAsync=promisify(derive);
 export const admin=express.Router();
+const linkLimiter = rateLimit({windowMs:900000,limit:10,message:{error:'Попробуйте ещё раз через 15 минут.'}});
+admin.post('/access-link', linkLimiter, async (req,res) => {
+  if (!mailEnabled) fail(503,'Отправка писем пока не настроена.');
+  await requestOwnerLink(req.body?.email, sendOwnerLink);
+  res.json({ok:true});
+});
+admin.post('/password', linkLimiter, async (req,res) => {
+  await setOwnerPassword(req.body?.token, req.body?.password);
+  res.json({ok:true});
+});
 admin.post('/login',rateLimit({windowMs:900000,limit:8,skipSuccessfulRequests:true,message:{error:'Попробуйте войти через 15 минут.'}}),async(req,res)=>{
-  const [salt,hash]=(process.env.ADMIN_PASSWORD_HASH || '').split(':');
-  if(!salt || !/^[a-f0-9]{128}$/.test(hash || '') || !process.env.ADMIN_LOGIN) fail(503,'Учётная запись владельца пока не настроена.');
-  if(typeof req.body.password!=='string' || req.body.password.length>256) fail(401,'Проверьте логин и пароль.');
-  const check=await deriveAsync(req.body.password,salt,64);
-  if(!timingSafeEqual(Buffer.from(hash,'hex'),check) || req.body.login!==process.env.ADMIN_LOGIN) fail(401,'Проверьте логин и пароль.');
-  const secret=token();
-  await query("INSERT INTO admin_sessions(id,expires_at) VALUES($1,now()+interval '8 hours')",[digest(secret)]);
+  const secret=await startOwnerSession(req.body?.email,req.body?.password);
   res.cookie('ot_admin',secret,{...cookieOptions,maxAge:8*3600000}).json({ok:true});
 });
 admin.use(async(req,_res,next)=>{
-  const session=await query('SELECT 1 FROM admin_sessions WHERE id=$1 AND expires_at>now()',[digest(getCookie(req,'ot_admin'))]);
+  const session=await query(`SELECT 1 FROM admin_sessions s JOIN owner_access a ON a.generation=s.generation
+    WHERE s.id=$1 AND s.expires_at>now() AND a.email_key=$2`,[digest(getCookie(req,'ot_admin')),ownerKey]);
   if(!session.rows.length) fail(401,'Войдите в кабинет.');
   next();
 });
@@ -49,8 +53,8 @@ admin.get('/report',async(req,res)=>{
   const total={};
   for(const key of Object.keys(empty())) total[key]=formats.personal[key]+formats.team[key];
   const events=(await query('SELECT kind,count(*)::int AS count FROM events WHERE created_at >= $1 GROUP BY kind ORDER BY count(*) DESC',[since])).rows;
-  const extras=(await query('SELECT (SELECT count(*)::int FROM replies WHERE created_at >= $1) AS replies,(SELECT count(*)::int FROM mail_queue) AS pending',[since])).rows[0];
+  const extras=(await query('SELECT (SELECT count(*)::int FROM replies WHERE created_at >= $1) AS replies,(SELECT count(*)::int FROM mail_queue WHERE sent_at IS NULL) AS pending',[since])).rows[0];
   res.json({...total,...formats,days,wishes:events.find(e=>e.kind==='wish')?.count||0,replies:extras.replies,pendingDelivery:extras.pending,
-    events,activity:await activityReport(since),monitor:await monitorReport(since),waitingHandover:total.waiting,updatedAt:new Date(),config:{payments:paymentMode,mail:'disabled'}});
+    events,activity:await activityReport(since),monitor:await monitorReport(since),waitingHandover:total.waiting,updatedAt:new Date(),config:{payments:paymentMode,mail:mailEnabled?'smtp':'disabled'}});
 });
 

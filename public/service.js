@@ -1,4 +1,3 @@
-import { playLetterFilm } from '/film.js';
 import { renderCard } from './player.js';
 import { isPaperBirthday, templateFor } from './templates.js';
 
@@ -39,7 +38,7 @@ function actions(...nodes) {
 function show(layout, title) {
   notice.textContent = '';
   main.replaceChildren(layout);
-  document.title = title + ' · От души';
+  document.title = title + ' · Открытка art';
 }
 
 function heading(title, description) {
@@ -168,13 +167,111 @@ async function copyText(text) {
   }
 }
 
+import { playLetterFilm } from "/film.js";
+
+function deliverGift(order, summary) {
+  const dialog = element('dialog', '', 'delivery-dialog');
+  dialog.setAttribute('aria-label', 'Вручение открытки');
+  const name = order.card?.name?.trim();
+  const greeting = (name ? 'Привет, ' + name : 'Привет') + ', у меня для тебя сюрприз!';
+  const url = fullUrl(order.giftUrl);
+  const message = greeting + '\n' + url;
+  function complete() {
+    dialog.close();
+    const next = makeLink('Создать ещё открытку', '/?view=holiday', 'primary');
+    const idea = action('Предложить идею открытки', () => {
+      const form = element('form', '', 'service-form');
+      const input = formField(form,'Ваша идея открытки','idea',{multiline:true,maxLength:1000});
+      submit(form,'Отправить идею',async () => {
+        const result = await api('/api/support/orders/'+encodeURIComponent(order.id)+'/idea',{idea:input.value});
+        const expiry = new Date(result.expiresAt).toLocaleString('ru-RU',{dateStyle:'long',timeStyle:'short'});
+        form.replaceWith(element('p',result.code ? 'Ваш одноразовый промокод на скидку 20%: '+result.code+'. Действует до '+expiry+'.' : 'Идея уже принята. Промокод использован или срок его действия закончился.'));
+      });
+      idea.parentElement.classList.add('feedback-actions');
+      idea.replaceWith(form);
+      input.focus();
+    },'secondary');
+    const review = action('Оставить отзыв', () => {
+      const form = element('form','','service-form');
+      const input = formField(form,'Ваш отзыв об открытке','review',{multiline:true,maxLength:1000});
+      submit(form,'Отправить отзыв',async () => {
+        await api('/api/support/orders/'+encodeURIComponent(order.id)+'/review',{review:input.value});
+        form.replaceWith(element('p','Спасибо за отзыв!'));
+      });
+      review.parentElement.classList.add('feedback-actions');
+      review.replaceWith(form);
+      input.focus();
+    },'secondary');
+    summary.replaceChildren(heading('Что дальше?'),actions(next,idea,review,makeLink('На главную','/')));
+    next.focus();
+  }
+  function share() {
+    const field = element('textarea');
+    field.readOnly = true;
+    field.value = message;
+    field.setAttribute('aria-label','Сообщение со ссылкой');
+    const status = element('p');
+    status.setAttribute('role','status');
+    const buttons = actions();
+    if (navigator.share) buttons.append(action('Поделиться',async () => {
+      try { await navigator.share({text:message}); complete(); }
+      catch (error) { if (error.name !== 'AbortError') status.textContent = 'Скопируйте сообщение и отправьте его в чат.'; }
+    }));
+    const mailBody = encodeURIComponent(message.replaceAll('\n', '\r\n'));
+    const email = action('Отправить по почте', () => {
+      const subject = encodeURIComponent('Для тебя открытка');
+      if (order.mailEnabled) {
+        const form = element('form','','service-form');
+        const address = formField(form,'Почта получателя','email',{type:'email',maxLength:254});
+        submit(form,'Отправить открытку',async () => {
+          try {
+            await api(base+'/send-gift',{email:address.value});
+            form.replaceWith(element('p','Письмо принято к отправке.'));
+            status.textContent = '';
+          } catch (error) { status.textContent = error.message; }
+        });
+        email.replaceWith(form);
+        address.focus();
+      } else {
+        const gmail = makeLink('Открыть Gmail','https://mail.google.com/mail/?view=cm&fs=1&su='+subject+'&body='+mailBody,'secondary');
+        const outlook = makeLink('Открыть Outlook','https://outlook.live.com/mail/0/deeplink/compose?subject='+subject+'&body='+mailBody,'secondary');
+        for (const link of [gmail,outlook]) { link.target='_blank'; link.rel='noopener noreferrer'; }
+        email.replaceWith(actions(gmail,outlook,makeLink('Почтовая программа','mailto:?subject='+subject+'&body='+mailBody)));
+        status.textContent = 'Выберите почту, укажите адрес получателя и отправьте письмо.';
+        gmail.focus();
+      }
+    },'secondary');
+    buttons.append(email);
+    buttons.append(action('Скопировать сообщение',async () => {
+      try { await navigator.clipboard.writeText(message); status.textContent = 'Скопировано. Отправьте сообщение получателю.'; }
+      catch { field.focus(); field.select(); status.textContent = 'Скопируйте выделенный текст и отправьте его.'; }
+    },'secondary'),action('Я отправил(а) ссылку',complete,'text-button'));
+    dialog.classList.remove('delivery-film');
+    dialog.replaceChildren(element('h2','Поделиться открыткой'),field,buttons,status);
+    buttons.firstElementChild.focus();
+  }
+  document.body.append(dialog);
+  dialog.addEventListener('close',() => dialog.remove(),{once:true});
+  dialog.showModal();
+  if (reduced.matches) { share(); return; }
+  dialog.classList.add('delivery-film');
+  const video = element('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.poster = '/assets/delivery/dispatch-poster.webp';
+  const skip = action('Пропустить видео',() => finish(),'secondary');
+  dialog.append(video,skip);
+  const finish = playLetterFilm(dialog,video,'/assets/delivery/dispatch.mp4',share);
+  skip.focus();
+}
+
 function shareActions(link, label = 'Поделиться', invitation = '') {
   const url = fullUrl(link);
   const text = invitation ? invitation + '\n' + url : url;
   const copy = action(invitation ? 'Скопировать приглашение' : 'Скопировать ссылку', () => copyText(text), 'secondary');
   if (!navigator.share) return actions(copy);
   const share = action(label, async () => {
-    try { await navigator.share({ title: 'От души', text: invitation || undefined, url }); }
+    try { await navigator.share({ title: 'Открытка art', text: invitation || undefined, url }); }
     catch (error) {
       if (error.name !== 'AbortError') await copyText(text);
     }
@@ -305,6 +402,7 @@ function renderReply(container, mode) {
     const response = await api(base + '/thanks', { template: form.elements.template.value, message: phrase.value.trim(), key: submissionKey });
     const done = element('h2', 'Ваша благодарность отправлена');
     container.replaceChildren(done, element('p', mode === 'team' ? 'Организатор увидит её в разделе «Ответы». Можно поделиться и в общем чате.' : 'Автор увидит её в разделе «Ответы».'));
+    if (response.mailQueued) container.append(element('p','Уведомление для автора открытки принято к отправке по почте.'));
     if (response.url) container.append(shareActions(response.url, 'Поделиться спасибо в чате'));
     moveFocus(done);
   });
@@ -370,37 +468,6 @@ function recover() {
     moveFocus(copy.querySelector('h1'));
   });
   messagePage('Восстановить заказ', 'Укажите почту, которую оставили при оформлении.', form);
-}
-
-function dispatchFilm(id) {
-  if (reduced.matches || !window.HTMLDialogElement) return;
-  try {
-    const marker = 'otdushi-dispatch-' + id;
-    if (sessionStorage.getItem(marker)) return;
-    sessionStorage.setItem(marker, 'seen');
-  } catch { return; }
-  const dialog = element('dialog', '', 'service-film');
-  dialog.setAttribute('aria-label', 'Фея улетает с конвертом');
-  const video = document.createElement('video');
-  video.muted = true;
-  video.playsInline = true;
-  video.preload = 'none';
-  video.poster = '/assets/delivery/dispatch-poster.webp';
-  const skip = element('button', 'Пропустить видео', 'secondary');
-  skip.type = 'button';
-  dialog.append(video, skip);
-  document.body.append(dialog);
-  dialog.showModal();
-  skip.focus();
-  const finish = playLetterFilm(dialog, video, '/assets/delivery/dispatch.mp4', () => {
-    if (dialog.open) dialog.close();
-    dialog.remove();
-    const title = main.querySelector('h1');
-    if (title) moveFocus(title);
-  });
-  skip.addEventListener('click', finish, { once:true });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
-
 }
 
 function responseList(answersList) {
@@ -515,7 +582,7 @@ function renderOrder(order) {
   const preview = element('div', '', 'service-order-card service-preview');
   if (order.card && !expired) renderCard(preview, order.card, {open: paid && team && !published});
   if (published) {
-    summary.append(shareActions(order.giftUrl, 'Поделиться подарком'));
+    summary.append(action('Поделиться подарком', () => deliverGift(order, summary)));
     const links = element('div', '', 'service-links');
     summary.append(links);
     if (order.expiresAt) summary.append(element('p', 'Ссылка действует до ' + prettyDate(order.expiresAt), 'service-meta'));
@@ -550,7 +617,7 @@ function renderOrder(order) {
     layout.append(panel, order.card && !expired ? preview : art());
   }
   show(layout, 'Ваш заказ');
-  if (published) dispatchFilm(order.id);
+
   if (order.status === 'pending') {
     const check = async () => {
       if (!document.hidden) {

@@ -23,7 +23,7 @@ function client() {
 
 test('Attribution, deduplicated views and anonymous preview requests stay distinct', async () => {
   const owner = client(), author = client(), outsider = client();
-  assert.equal((await owner('/api/admin/login', { login:'test-owner', password:process.env.TEST_OWNER_PASSWORD })).status, 200);
+  assert.equal((await owner('/api/admin/login', { email:'owner@example.test', password:process.env.TEST_OWNER_PASSWORD })).status, 200);
   const report = async () => (await (await owner('/api/admin/report?days=1')).json()).activity;
   const before = await report();
   const fromEmail = r => r.sources.find(s => s.source === 'email') || { visits: 0, drafts: 0 };

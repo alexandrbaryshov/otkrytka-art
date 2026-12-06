@@ -1,3 +1,4 @@
+export const upcomingHolidays = new Set(['labour-day','victory-day']);
 export const offers = { personal: 199, team: 399 };
 
 // The first published player used a pigeon stamp for all designs.

@@ -302,4 +302,5 @@ export function renderBirthdayFilm(target, card, options) {
   const scene = document.createElement(card.theme === 'handmade' ? 'handmade-birthday-film' : card.theme + '-birthday');
   scene.setup(card, options);
   target.replaceChildren(scene);
+  if (options?.playOnMount) scene.open();
 }

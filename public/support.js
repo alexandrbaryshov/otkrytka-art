@@ -39,7 +39,7 @@ function show(result) {
   if (result.published) description.push('Опубликована');
   if (result.refundedAt) description.push('Полный тестовый возврат от ' + date(result.refundedAt));
   get('summary').textContent = description.join(' · ');
-  get('delivery').textContent = 'Чек и отправка писем отключены в тестовом режиме. Писем в очереди — ' + result.queuedMail.length + '.';
+  get('delivery').textContent = 'Писем в очереди — ' + result.queuedMail.length + '.' + (result.review ? ' Отзыв покупателя: ' + result.review : '');
   form.reset();
   form.elements.name.value = result.name;
   form.elements.message.value = result.message;

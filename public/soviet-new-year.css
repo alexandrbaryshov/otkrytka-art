@@ -54,9 +54,6 @@ soviet-new-year {
 }
 
 .new-year-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   gap: .4rem;
   margin-block-start: .55rem;
 }
@@ -196,3 +193,10 @@ soviet-new-year {
 @media (prefers-reduced-motion: reduce) {
   .gatsby-new-year .new-year-message:not([hidden]) { animation: none; }
 }
+
+.new-year-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.new-year-controls button { min-width: 0; padding-inline: .35rem; }
+.new-year-controls button:first-child, .new-year-controls .birthday-film-dismiss { grid-column: 1 / -1; }

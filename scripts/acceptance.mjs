@@ -113,7 +113,11 @@ test('A personal publication is private until consciously opened and thank-you i
   const pending = await success(await author(orderApi));
   assert.equal(pending.status, 'pending');
   assert.ok(!pending.giftUrl);
+  const counter = async () => (await (await author('/')).text()).match(/id="card-total">(\d+)</)?.[1];
+  const totalBefore = await counter();
+  assert.ok(totalBefore);
   await confirmTestOrder(author, order);
+  assert.equal(await counter(), totalBefore, 'Simulated orders must not increment the public counter');
   const paid = await success(await author(orderApi));
   assert.equal(paid.status, 'paid');
   const guest = browser();
@@ -181,4 +185,25 @@ test('Group collection accepts one wish per submission and requires review of it
   assert.ok([403, 409, 410].includes(closed.status));
   const gift = await success(await guest(api(handed.giftUrl) + '/open', 'POST', {}));
   assert.deepEqual(gift.card.wishes, reviewed.card.wishes);
+});
+
+test('An idea earns one three-month discount across simultaneous checkouts',async () => {
+  const author = browser();
+  const first = await newDraft(author,'personal');
+  const order = await createOrder(author,first.route,first.updated.version);
+  await confirmTestOrder(author,order);
+  const path = '/api/support'+order.orderUrl+'/idea';
+  const submitIdea = () => author(path,'POST',{idea:'Весенний сад'}).then(success);
+  const promo = await submitIdea();
+  assert.equal((await submitIdea()).code,promo.code);
+  const daysLeft = (Date.parse(promo.expiresAt)-Date.now())/86400000;
+  assert.ok(daysLeft>88 && daysLeft<=92);
+  const cards = await Promise.all([newDraft(author,'personal'),newDraft(author,'personal')]);
+  const attempts = await Promise.all(cards.map(card => author(card.route+'/order','POST',{
+    version:card.updated.version,email:'creator@example.invalid',promo:promo.code,
+  })));
+  assert.deepEqual(attempts.map(response => response.status).sort(),[200,400]);
+  const discounted = await success(attempts.find(response => response.ok));
+  assert.equal((await success(await author(api(discounted.orderUrl)))).amount,159.2);
+  assert.equal((await submitIdea()).code,null);
 });
