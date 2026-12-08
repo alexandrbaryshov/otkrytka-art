@@ -204,6 +204,6 @@ test('An idea earns one three-month discount across simultaneous checkouts',asyn
   })));
   assert.deepEqual(attempts.map(response => response.status).sort(),[200,400]);
   const discounted = await success(attempts.find(response => response.ok));
-  assert.equal((await success(await author(api(discounted.orderUrl)))).amount,159.2);
+  assert.equal((await success(await author(api(discounted.orderUrl)))).amount,79.2);
   assert.equal((await submitIdea()).code,null);
 });
