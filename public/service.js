@@ -587,6 +587,8 @@ function renderOrder(order) {
     summary.append(links);
     if (order.expiresAt) summary.append(element('p', 'Ссылка действует до ' + prettyDate(order.expiresAt), 'service-meta'));
     if (!team && !order.opened && order.card) summary.append(orderEdit(order, preview));
+  } else if (order.paymentsDisabled && ['pending','cancelled'].includes(order.status)) {
+    summary.append(element('p','Приём оплаты откроется после активации магазина.'));
   } else if (order.status === 'cancelled' || order.status === 'pending') {
     const payment = action(order.status === 'cancelled' ? 'Повторить оплату' : 'Перейти к оплате', async () => {
       const response = await api(base + '/pay', {});

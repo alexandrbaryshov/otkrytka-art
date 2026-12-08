@@ -399,6 +399,10 @@ function showEditorStep(step, push = false) {
       showScreen("editor");
       return;
     }
+    if (step === "payment" && (config.payments === "disabled" || upcomingHolidays.has(draft.holiday))) {
+      history.replaceState(null, "", createPath(draft.id) + "?view=preview");
+      step = "preview";
+    }
     reviewedVersion = draft.version;
     if (step === "preview") {
       const scene = birthdaySceneFor(templateFor(draft.theme, draft.templateVersion), draft.holiday);
@@ -406,11 +410,11 @@ function showEditorStep(step, push = false) {
       renderCard(find("finished-card"), draft, playFirst ? { open: false } : undefined);
     }
     const disabled = config.payments === "disabled" || upcomingHolidays.has(draft.holiday);
-    find("preview-note").textContent = disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "90 дней доступа по ссылке со дня вручения.";
+    find("preview-note").textContent = config.payments === "disabled" ? "Черновик сохранён. Приём оплаты откроется после активации магазина." : disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "90 дней доступа по ссылке со дня вручения.";
     find("preview-checkout").disabled = disabled;
-    find("preview-checkout").textContent = disabled ? "Оплата пока недоступна" : (hasTestBilling() ? "Проверить оплату · " : "Перейти к оплате · ") + price();
+    find("preview-checkout").textContent = disabled ? "Оплата пока недоступна · " + price() : (hasTestBilling() ? "Проверить оплату · " : "Перейти к оплате · ") + price();
     if (step === "payment") {
-      if (disabled) { history.replaceState(null, "", createPath(draft.id) + "?view=preview"); step = "preview"; }
+
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
       find("payment-price").textContent = price();
       find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";

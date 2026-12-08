@@ -150,7 +150,7 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
 })));
 api.get('/orders/:id',async(req,res)=>{
   const row=await read('id',req.params.id);await authorize(row,req);
-  res.json({...await orderView(row,db), mailEnabled});
+  res.json({...await orderView(row,db), paymentsDisabled:paymentMode === "disabled", mailEnabled});
 });
 api.post('/orders/:id/send-gift',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   requireActive(row);
