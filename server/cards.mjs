@@ -11,8 +11,8 @@ import { token, digest, fail, field, themes, holidays, offers, choose, event, au
 import { cleanPhoto } from './media.mjs';
 
 export const api=express.Router();
-export const paymentMode=process.env.PAYMENT_MODE || 'test';
-if (!['test','disabled'].includes(paymentMode)) throw Error('Only test and disabled payments are supported.');
+import { paymentMode, paymentUrl } from './robokassa.mjs';
+export { paymentMode };
 const db={query};
 const directory=path.join(dataDir,'photos');
 await mkdir(directory,{recursive:true});
@@ -128,7 +128,7 @@ api.post('/join/:id',async(req,res)=>res.json(await transaction(async tx=>{
 })));
 function testOnly() { if(paymentMode!=='test') fail(503,'Продажи пока закрыты. Открытка сохранена.'); }
 api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
-  testOnly();
+  if(paymentMode==='disabled') fail(503,'Продажи пока закрыты.');
   if(!row.status) {
     availableHoliday(row.card.holiday);
     version(row,req.body.version);
@@ -142,10 +142,11 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
       if (!redeemed.rows.length) fail(400,'Промокод недействителен. Проверьте код и срок его действия.');
       amount = Math.round(amount*0.8);
     }
-    await tx.query("UPDATE drafts SET last_activity=now(),status='pending',email=$2,approved=$3,amount=$4,version=version+1 WHERE id=$1",[row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),amount]);
+    Object.assign(row,{email,amount,payment_mode:paymentMode});
+    await tx.query("UPDATE drafts SET payment_mode=$5,last_activity=now(),status='pending',email=$2,approved=$3,amount=$4,version=version+1 WHERE id=$1",[row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),amount,paymentMode]);
     await event(tx,'checkout',row.id);
   }
-  return {orderUrl:'/orders/'+row.id,url:row.status==='paid'?'/orders/'+row.id:'/test-bank/'+row.id};
+  return {orderUrl:'/orders/'+row.id,url:await paymentUrl(tx,row)};
 })));
 api.get('/orders/:id',async(req,res)=>{
   const row=await read('id',req.params.id);await authorize(row,req);
@@ -162,13 +163,13 @@ api.post('/orders/:id/send-gift',async(req,res)=>res.json(await withOwner(req,as
   return {ok:true};
 })));
 api.post('/orders/:id/pay',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
-  testOnly();
+  if(paymentMode==='disabled') fail(503,'Продажи пока закрыты.');
   if(!row.status) fail(404,'Заказ не найден.');
   if(row.status==='cancelled') await tx.query("UPDATE drafts SET last_activity=now(),status='pending' WHERE id=$1",[row.id]);
-  return {url:(row.status==='paid'?'/orders/':'/test-bank/')+row.id};
+  return {url:await paymentUrl(tx,row)};
 })));
 api.post('/orders/:id/test-payment',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
-  testOnly(); if(!row.status) fail(404,'Заказ не найден.');
+  testOnly(); if(row.payment_mode!=='test') fail(409,'Другой режим оплаты.'); if(!row.status) fail(404,'Заказ не найден.');
   choose(req.body.result,{success:1,cancel:1});
   if(row.status==='pending') {
     if(req.body.result==='cancel') await tx.query("UPDATE drafts SET last_activity=now(),status='cancelled' WHERE id=$1",[row.id]);

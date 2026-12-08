@@ -277,7 +277,7 @@ const editingId = draftId || query.get("edit");
 const draftPath = id => "/api/drafts/" + encodeURIComponent(id);
 const createPath = id => "/create/" + encodeURIComponent(id);
 const price = () => offers[state.mode] + " ₽";
-const hasTestBilling = () => config.payments === "test";
+const hasTestBilling = () => ["test","robokassa-test"].includes(config.payments);
 function remember(key, value) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Browser storage is optional. */ }
 }
@@ -413,7 +413,7 @@ function showEditorStep(step, push = false) {
       if (disabled) { history.replaceState(null, "", createPath(draft.id) + "?view=preview"); step = "preview"; }
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
       find("payment-price").textContent = price();
-      find("checkout-info").textContent = "Деньги не списываются. Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";
+      find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";
       find("pay-button").textContent = hasTestBilling() ? "Открыть тестовый банк" : "Перейти в банк";
     }
   }

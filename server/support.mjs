@@ -99,6 +99,7 @@ support.post('/orders/:id/correct', async (req, res) => {
 support.post('/orders/:id/refund', async (req, res) => {
   const result = await transaction(async tx => {
     const row = await order(req.params.id, tx, true);
+    if (row.payment_mode==='robokassa-live') fail(409,'Оформите возврат в Робокассе.');
     if (row.refunded_at) return {refundedAt: row.refunded_at};
     if (row.status !== 'paid') fail(409, 'Возврат доступен для оплаченного тестового заказа.');
     version(row, req.body.version);

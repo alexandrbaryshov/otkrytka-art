@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { rateLimit } from 'express-rate-limit';
+import { bank } from './robokassa.mjs';
 import { api,paymentMode } from './cards.mjs';
 import { installAnalytics,analytics } from './analytics.mjs';
 import { query,closeDb } from './db.mjs';
@@ -41,6 +42,7 @@ app.use((req,res,next)=>{
   }
   req.owner=digest(secret);next();
 });
+app.use('/robokassa',bank);
 app.use('/api',rateLimit({windowMs:60000,limit:350,standardHeaders:true,legacyHeaders:false,message:{error:'Слишком много запросов. Попробуйте через минуту.'}}));
 app.use('/api',(req,_res,next)=>{
   if(!['GET','HEAD','OPTIONS'].includes(req.method)) {
