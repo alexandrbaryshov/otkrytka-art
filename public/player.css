@@ -40,3 +40,41 @@
 
 .postcard .postcard-motif { width: 5rem; height: 5rem; margin-bottom: .65rem; stroke: var(--pigment); color: var(--pigment); fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .postcard .postcard-scene { width: 100%; max-height: 18rem; object-fit: contain; margin-bottom: 1rem; }
+
+@media (max-width: 45rem) {
+  .screen:is([data-screen="demo"], [data-screen="preview"]) {
+    padding-block: .5rem;
+  }
+  .screen:is([data-screen="demo"], [data-screen="preview"]) :is(h1, .screen-note, .finished-card) {
+    margin-block: .4rem;
+  }
+  .finished-card, #featured-player, .service-stack--gift {
+    --mobile-art-width: min(100%, max(6rem, calc((100svh - 22rem) * .5625)));
+  }
+  :is(.finished-card, #featured-player, .service-stack--gift) :is(.birthday-film-stage, .new-year-art, .owl-new-year-stage, .handmade-stage, .gatsby-new-year-stage):not(.birthday-film-dialog *) {
+    width: var(--mobile-art-width);
+    margin-inline: auto;
+  }
+  #featured-player > *, .finished-card > :has(.birthday-film-controls, .new-year-controls),
+  .service-stack--gift :has(> .birthday-film-controls, > .new-year-controls) {
+    width: min(100%, 26rem);
+  }
+  :is(.featured-actions, .birthday-film-controls, .new-year-controls) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
+    grid-auto-rows: 1fr;
+    gap: .3rem;
+    margin-top: .4rem;
+  }
+  :is(.birthday-film-controls, .new-year-controls) button:is(:first-child, .birthday-film-dismiss) {
+    grid-column: auto;
+  }
+  :is(.featured-actions, .birthday-film-controls, .new-year-controls) > :is(button, a) {
+    min-height: 44px;
+    min-width: 0;
+    padding: .3rem;
+    font-size: .875rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}

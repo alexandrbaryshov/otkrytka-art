@@ -308,6 +308,13 @@ async function checkFeaturedDrafts() {
       await selected.click();
       const dialog = page.locator('#featured-preview');
       await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+      for (const size of [{width:320,height:568}, {width:390,height:844}]) {
+        await page.setViewportSize(size);
+        const items = dialog.locator('video:visible, button:visible, a:visible');
+        for (const item of await items.all()) {
+          await expect(item).toBeInViewport({ratio: .99});
+        }
+      }
       await dialog.getByRole('button', {name:'Хочу такую'}).click();
       await page.waitForURL('**/create/*');
       const draft = await (await page.request.get('/api/drafts/'+new URL(page.url()).pathname.split('/').pop())).json();
