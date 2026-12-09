@@ -76,9 +76,9 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await author.keyboard.press('ArrowLeft');
     await expect(caption).toContainText('В стиле Гарри Поттера');
     await author.keyboard.press('ArrowRight');
-    await expect(caption).toContainText('Аниме');
+    await expect(caption).toContainText('В стиле аниме');
     await selected.click();
-    const example = author.getByRole('dialog', {name:'Аниме'});
+    const example = author.getByRole('dialog', {name:'В стиле аниме'});
     await expect(example).toBeVisible();
     await expect(example.getByRole('button', {name:'К поздравлению'})).toHaveCount(0);
     await expect(example.getByText('С любовью, Света')).toBeVisible({timeout:60000});
@@ -99,12 +99,12 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     if (gatsby) {
       await author.keyboard.press('ArrowLeft');
       await author.keyboard.press('ArrowLeft');
-      await expect(selection).toHaveText('в стиле Великого Гетсби');
+      await expect(selection).toHaveText('В стиле Гэтсби');
       await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp');
       await inspect(author, 'gatsby-carousel');
     } else if (funny) {
       await author.keyboard.press('ArrowLeft');
-      await expect(selection).toHaveText('Шуточная');
+      await expect(selection).toHaveText('В стиле шуточной открытки');
       await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/funny/funny-birthday-cover.webp');
     } else if (!team) {
       await author.keyboard.press('ArrowRight');
@@ -235,7 +235,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await inspect(guest, 'funny-gift');
     } else if (gatsby) {
       assert.ok(!audio.playing && Math.abs(audio.duration - 15) < .05, 'The Gatsby song plays for the 15-second show');
-      await expect(film.getByAltText('Тост Гетсби и золотая надпись «С днем рождения!»')).toBeVisible();
+      await expect(film.getByAltText('Тост Гэтсби и золотая надпись «С днем рождения!»')).toBeVisible();
       await inspect(guest, 'gatsby-gift');
       await guest.setViewportSize({width: 1440, height: 900});
       await inspect(guest, 'gatsby-gift');
@@ -299,13 +299,10 @@ async function checkFeaturedDrafts() {
     }
     for (const [index,[theme,holiday]] of samples.entries()) {
       await page.goto('/');
-      const selected = page.locator('#featured-cards .current');
-      for (let i=0;i<index;i++) {
-        await selected.focus();
-        await page.keyboard.press('ArrowRight');
-        await expect(page.locator('#featured-caption')).toContainText((i+2)+' / 5');
-      }
-      await selected.click();
+      const cover = page.locator('#featured-cards button').nth(index + 2);
+      await cover.click();
+      const names = ['В стиле аниме','В стиле бумажной аппликации','В стиле Гэтсби','В стиле советской открытки','В стиле Гарри Поттера'];
+      await expect(page.locator('#featured-title')).toHaveText(names[index]);
       await page.setViewportSize({width:390,height:650});
       const dialog = page.locator('#featured-preview');
       await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);

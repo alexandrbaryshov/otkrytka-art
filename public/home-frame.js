@@ -1,15 +1,15 @@
 import { occasions } from './occasions.js';
 import { renderCard } from './player.js';
-import { birthdaySceneFor, catalog, newYearSceneFor } from './templates.js';
+import { birthdaySceneFor, catalog, styleName, newYearSceneFor } from './templates.js';
 
 const byId = id => document.getElementById(id);
 const styles = [
-  ['Аниме', 'anime', 'birthday', 'anime/anime-birthday-cover'],
-  ['Бумажный стиль', 'handmade', 'new-year', 'paper/paper-new-year'],
-  ['В стиле Гэтсби', 'hero', 'birthday', 'gatsby/gatsby-birthday-ending'],
-  ['Советская открытка', 'soviet', 'birthday', 'soviet/soviet-birthday-cover'],
-  ['В стиле Гарри Поттера', 'hero', 'new-year', 'owl/owl-new-year'],
-];
+  ['anime', 'birthday', 'anime/anime-birthday-cover'],
+  ['handmade', 'new-year', 'paper/paper-new-year'],
+  ['hero', 'birthday', 'gatsby/gatsby-birthday-ending'],
+  ['soviet', 'birthday', 'soviet/soviet-birthday-cover'],
+  ['hero', 'new-year', 'owl/owl-new-year'],
+].map(([theme, holiday, cover]) => [styleName(catalog.find(item => item.id === theme), holiday), theme, holiday, cover]);
 const reviews = [
   ['Мама трижды пересмотрела открытку, а потом позвонила спросить, как я оживила бумажные домики.', 'Лена'],
   ['Отправил сестре сову с письмом. Она сразу узнала наш любимый волшебный мир.', 'Андрей'],

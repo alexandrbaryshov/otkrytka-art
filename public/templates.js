@@ -20,7 +20,7 @@ const designs = {
   anime: originalEditions('anime', 'Аниме', 'В стиле аниме', 'Этот день — твой!', 'cover-moon'),
   handmade: originalEditions('handmade', 'Хэндмейд', 'В стиле хэндмейд', 'С любовью', 'icon-letter'),
   hero: originalEditions('hero', 'Супергеройская', 'В стиле супергероя', 'Герой дня!', 'cover-bolt'),
-  funny: originalEditions('funny', 'Шуточная', 'Шуточная', 'Ура, гуляем!', 'cover-smile'),
+  funny: originalEditions('funny', 'В стиле шуточной открытки', 'В стиле шуточной открытки', 'Ура, гуляем!', 'cover-smile'),
 };
 const soviet = designs.soviet;
 soviet.published = 3;
@@ -53,7 +53,7 @@ anime.versions[4] = {
   version: 4,
   newYearScene: {
     kind: 'anime',
-    label: 'Новогодняя открытка в стиле аниме',
+    label: 'В стиле аниме',
     caption: 'В стиле аниме',
     coverImage: '/assets/cards/new-year/anime/anime-new-year.webp',
     video: '/assets/cards/new-year/anime/anime-new-year.mp4?v=2',
@@ -66,7 +66,7 @@ handmade.versions[3] = {
   ...handmade.versions[2],
   version: 3,
   birthdayScene: {
-    caption: 'Подарок на день рождения',
+    caption: 'В стиле хэндмейд',
     preview: 'С днём рождения!',
     coverImage: '/assets/cards/birthday/handmade/handmade-birthday-cover.webp',
   },
@@ -76,7 +76,7 @@ handmade.versions[4] = {
   version: 4,
   birthdayScene: {
     kind: 'film',
-    caption: 'в бумажном стиле',
+    caption: 'В стиле бумажной аппликации',
     preview: '',
     coverImage: '/assets/cards/birthday/paper/paper-birthday-opening.webp',
   },
@@ -87,8 +87,8 @@ handmade.versions[5] = {
   version: 5,
   newYearScene: {
     kind: 'paper',
-    label: 'Новогодняя открытка в бумажном стиле',
-    caption: 'В бумажном стиле',
+    label: 'В стиле бумажной аппликации',
+    caption: 'В стиле бумажной аппликации',
     coverImage: '/assets/cards/new-year/paper/paper-new-year.webp',
     video: '/assets/cards/new-year/paper/paper-new-year.mp4',
     music: '/assets/cards/new-year/paper/paper-new-year.m4a',
@@ -101,8 +101,8 @@ hero.versions[3] = {
   version: 3,
   birthdayScene: {
     kind: 'film',
-    label: 'В стиле Великого Гетсби',
-    caption: 'в стиле Великого Гетсби',
+    label: 'В стиле Гэтсби',
+    caption: 'В стиле Гэтсби',
     preview: '',
     coverImage: '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp',
   },
@@ -125,7 +125,7 @@ funny.versions[3] = {
   version: 3,
   birthdayScene: {
     kind: 'film',
-    caption: 'Шуточная',
+    caption: 'В стиле шуточной открытки',
     preview: '',
     coverImage: '/assets/cards/birthday/funny/funny-birthday-cover.webp',
   },
@@ -136,8 +136,8 @@ funny.versions[4] = {
   version: 4,
   newYearScene: {
     kind: 'gatsby',
-    label: 'В стиле Великого Гетсби',
-    caption: 'В стиле Великого Гетсби',
+    label: 'В стиле Гэтсби',
+    caption: 'В стиле Гэтсби',
     coverImage: '/assets/cards/new-year/gatsby/gatsby-new-year.webp?v=2',
     video: '/assets/cards/new-year/gatsby/gatsby-new-year.mp4?v=6',
     music: '/assets/cards/new-year/gatsby/jingle-bells-juliush.m4a',
@@ -152,12 +152,12 @@ designs.nutcracker = {
       version: 1,
       holiday: 'new-year',
       label: 'Щелкунчик',
-      caption: 'Сказка «Щелкунчик»',
+      caption: 'В стиле сказки «Щелкунчик»',
       palette: 'soviet',
       newYearScene: {
         kind: 'nutcracker',
-        label: 'Сказка «Щелкунчик»',
-        caption: 'Сказка «Щелкунчик»',
+        label: 'В стиле сказки «Щелкунчик»',
+        caption: 'В стиле сказки «Щелкунчик»',
         coverImage: '/assets/cards/new-year/nutcracker/nutcracker-new-year.webp',
         video: '/assets/cards/new-year/nutcracker/nutcracker-new-year.mp4',
         music: '/assets/cards/new-year/nutcracker/nutcracker-new-year.m4a',
@@ -189,4 +189,8 @@ export function birthdaySceneFor(template, holiday) {
 
 export function newYearSceneFor(template, holiday) {
   return holiday === 'new-year' ? template?.newYearScene : undefined;
+}
+
+export function styleName(template, holiday) {
+  return (birthdaySceneFor(template, holiday) || newYearSceneFor(template, holiday))?.caption || template.caption;
 }

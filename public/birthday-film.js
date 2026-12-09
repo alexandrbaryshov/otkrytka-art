@@ -4,7 +4,7 @@ import { birthdaySceneFor, templateFor } from './templates.js';
 
 const scenes = {
   anime: {
-    label: 'Открытка в стиле аниме',
+    label: 'В стиле аниме',
     opening: '/assets/cards/birthday/anime/anime-birthday-opening.webp',
     ending: '/assets/cards/birthday/anime/anime-birthday-ending.webp',
     video: '/assets/cards/birthday/anime/anime-birthday.mp4',
@@ -12,7 +12,7 @@ const scenes = {
     endingDescription: 'с днем рождения',
   },
   soviet: {
-    label: 'Советская открытка «С днем рождения!»',
+    label: 'В стиле советской открытки',
     opening: '/assets/cards/birthday/soviet/soviet-birthday-opening.webp',
     ending: '/assets/cards/birthday/soviet/soviet-birthday-ending.webp',
     video: '/assets/cards/birthday/soviet/soviet-birthday.mp4',
@@ -20,7 +20,7 @@ const scenes = {
     endingDescription: 'Полевые цветы заполняют открытку',
   },
   handmade: {
-    label: 'Бумажная открытка «С днем рождения!»',
+    label: 'В стиле бумажной аппликации',
     opening: '/assets/cards/birthday/paper/paper-birthday-opening.webp',
     ending: '/assets/cards/birthday/paper/paper-birthday-cake.webp',
     video: '/assets/cards/birthday/paper/paper-birthday.mp4',
@@ -30,16 +30,16 @@ const scenes = {
     duration: 20_000,
   },
   hero: {
-    label: 'Открытка в стиле Великого Гетсби',
+    label: 'В стиле Гэтсби',
     opening: '/assets/cards/birthday/gatsby/gatsby-birthday-cover.webp',
     ending: '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp',
     video: '/assets/cards/birthday/gatsby/gatsby-birthday.mp4',
     music: '/assets/cards/birthday/gatsby/gatsby-birthday-music.m4a',
-    endingDescription: 'Тост Гетсби и золотая надпись «С днем рождения!»',
+    endingDescription: 'Тост Гэтсби и золотая надпись «С днем рождения!»',
     stopMusicOnReveal: true,
   },
   funny: {
-    label: 'Шуточная открытка «С днём рождения!»',
+    label: 'В стиле шуточной открытки',
     ending: '/assets/cards/birthday/funny/funny-birthday-ending.webp',
     video: '/assets/cards/birthday/funny/funny-birthday.mp4',
     music: '/assets/cards/birthday/funny/funny-birthday-music.m4a',

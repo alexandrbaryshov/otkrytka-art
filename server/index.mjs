@@ -15,7 +15,7 @@ import { admin,getCookie,cookieOptions } from './admin.mjs';
 import { support,initSupport } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { offers, digest,token,read,authorize,fail } from './domain.mjs';
-import { birthdaySceneFor, newYearSceneFor, templateFor, upcomingHolidays } from '../public/templates.js';
+import { birthdaySceneFor, newYearSceneFor, styleName, templateFor, upcomingHolidays } from '../public/templates.js';
 
 const production=process.env.NODE_ENV==='production';
 const root=path.resolve(process.env.STATIC_DIR || (production?'dist':'public'));
@@ -100,8 +100,8 @@ app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   html=html.replace(/(<span data-offer="(personal|team)">)[^<]+/g, (_match,tag,mode)=>tag+offers[mode]+' ₽');
   if(slug && !example) return res.status(404).sendFile(page('missing.html'));
   if(req.path.startsWith('/catalog')) {
-    const title=example?(birthdaySceneFor(example,'birthday')?.label || example.label):'Каталог открыток';
-    const links=visibleEntries.map(theme=>'<li><a class="text-button" href="/catalog/'+theme.id+(theme.holiday?'?holiday='+theme.holiday:'')+'">'+(birthdaySceneFor(theme,'birthday')?.label || theme.label)+'</a></li>').join('');
+    const title=example?styleName(example, example.holiday || req.query.holiday || 'birthday'):'Каталог открыток';
+    const links=visibleEntries.map(theme=>'<li><a class="text-button" href="/catalog/'+theme.id+(theme.holiday?'?holiday='+theme.holiday:'')+'">'+styleName(theme, theme.holiday || 'birthday')+'</a></li>').join('');
     const summary='<h1>'+title+'</h1><p>Соберите и посмотрите открытку бесплатно. Личная открытка — '+offers.personal+' ₽ за 90 дней доступа после вручения. Сейчас доступны тестовые открытки.</p>'+
       (slug?'<a class="primary" href="/?mode=personal&amp;theme='+slug+(example?.holiday?'&amp;holiday='+example.holiday:'')+'">Сделать такую открытку</a>':'')+'<ul>'+links+'</ul>';
     html=html.replace('<!--catalog-summary-->',summary).replace(/<title>.*?<\/title>/,'<title>'+title+' · Открытка art</title>');

@@ -1,6 +1,6 @@
 import { occasions } from './occasions.js';
 import { initializeHome } from '/home-frame.js';
-import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, templateFor, upcomingHolidays } from '/templates.js';
+import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, styleName, templateFor, upcomingHolidays } from '/templates.js';
 import { playLetterFilm } from '/film.js';
 import { renderCard } from "/player.js";
 
@@ -701,7 +701,7 @@ async function boot() {
     const theme = themes.find(item => item.id === (path === "/catalog" ? query.get("theme") : exampleId));
     if (!theme) throw new Error("Такого примера пока нет в каталоге.");
     const holiday = holidays.find(item => item.id === (theme.holiday || catalogHoliday)) || holidays[0];
-    const title = newYearSceneFor(theme, holiday.id)?.label || birthdaySceneFor(theme, holiday.id)?.label || theme.label;
+    const title = styleName(theme, holiday.id);
     find("demo-title").textContent = title;
     find("demo-start").href = "/?theme=" + encodeURIComponent(theme.id) + "&edition=" + theme.version + (theme.holiday ? "&view=holiday&holiday=" + theme.holiday : "");
     if (query.has("mode")) {
