@@ -186,8 +186,8 @@ body[data-step="cards"] .companion { z-index: 3; bottom: calc(var(--footer-heigh
 .cards-track:focus-visible { outline: none; }
 .carousel-card {
   position: absolute;
-  width: min(var(--card-width), 71.25cqh);
-  height: auto;
+  width: min(var(--card-width), 66cqh);
+  height: min(calc(var(--card-width) * 4 / 3), 88cqh);
   aspect-ratio: 3 / 4;
   top: 50%;
   left: 50%;

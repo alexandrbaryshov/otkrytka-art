@@ -5,7 +5,7 @@ const byId = id => document.getElementById(id);
 const styles = [
   ['Аниме', 'anime', 'birthday', 'anime/anime-birthday-cover'],
   ['Бумажный стиль', 'handmade', 'new-year', 'paper/paper-new-year'],
-  ['В стиле Гэтсби', 'hero', 'birthday', 'gatsby/gatsby-birthday-cover'],
+  ['В стиле Гэтсби', 'hero', 'birthday', 'gatsby/gatsby-birthday-ending'],
   ['Советская открытка', 'soviet', 'birthday', 'soviet/soviet-birthday-cover'],
   ['В стиле Гарри Поттера', 'hero', 'new-year', 'owl/owl-new-year'],
 ];

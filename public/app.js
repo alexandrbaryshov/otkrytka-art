@@ -704,7 +704,6 @@ async function boot() {
       find("demo-personalize").onclick = () => run(createOrUpdateDraft, find("demo-personalize"));
       find("demo-back").href = wizardUrl("/catalog", {holiday:holiday.id, theme:theme.id, edition:theme.version, edit:editingId});
     }
-    find("demo-offer").textContent = (state.mode === "team" ? "От коллектива · " : "Личная · ") + price();
     renderCard(find("demo-card"), {mode:state.mode,theme:theme.id,templateVersion:theme.version,holiday:holiday.id,name:"Алёна",message:holiday[state.mode][0],signature:state.mode === "team" ? "Коллеги" : "С любовью, Маша",wishes:[]}, {open:false});
     document.title = title + " — пример открытки · Открытка art";
     showScreen("demo");
