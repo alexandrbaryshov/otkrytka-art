@@ -182,10 +182,10 @@ body:has(.featured-preview[open]) { overflow: hidden; }
     position: absolute;
     inset: -184px -20px 0;
     background-image: url("/assets/shared/home-snow.svg");
-    background-size: 178px 184px;
+    background-size: 209.4px 184px;
     animation: home-snowfall 7s linear infinite;
   }
-  .home-snow::after { background-size: 207px 184px; background-position: 41px 55px; opacity: .65; animation-duration: 10s; animation-delay: -4s; }
+  .home-snow::after { background-size: 243.5px 184px; background-position: 41px 55px; opacity: .65; animation-duration: 10s; animation-delay: -4s; }
 }
 @keyframes home-snowfall {
   from { transform: translateY(0); }

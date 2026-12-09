@@ -9,7 +9,7 @@
       <use xlink:href="#arm" transform="rotate(240)"/>
       <use xlink:href="#arm" transform="rotate(300)"/>
     </g>
-    <g id="flake">
+    <g id="flake" transform="scale(.85)">
       <use xlink:href="#crystal" stroke="#8aa7bb" stroke-width="2.4" opacity=".65"/>
       <use xlink:href="#crystal" stroke="white" stroke-width="1.3"/>
     </g>
