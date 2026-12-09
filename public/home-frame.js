@@ -1,3 +1,4 @@
+import { occasions } from './occasions.js';
 import { renderCard } from './player.js';
 import { birthdaySceneFor, catalog, newYearSceneFor } from './templates.js';
 
@@ -170,21 +171,16 @@ function featuredGallery(listedThemes, createDraft) {
   new ResizeObserver(layout).observe(track);
 }
 
-const holidays = [
-  // Федеральные даты: https://www.consultant.ru/law/ref/calendar/proizvodstvennye/2026/
-  [1,1,'Новый год'], ...[2,3,4,5,6].map(day => [1,day,'Новогодние каникулы']),
-  [1,7,'Рождество Христово'], [1,8,'Новогодние каникулы'], [2,23,'День защитника Отечества'],
-  [3,8,'Международный женский день'], [3,20,'Международный день счастья'], [4,22,'День Земли'],
-  [5,1,'Праздник Весны и Труда'], [5,9,'День Победы'], [5,15,'Международный день семей'], [6,1,'Международный день защиты детей'], [6,12,'День России'],
-  [7,30,'Международный день дружбы'], [9,21,'Международный день мира'], [10,1,'Международный день пожилых людей'],
-  [10,5,'Всемирный день учителя'], [11,4,'День народного единства'], [11,13,'Всемирный день доброты'],
-  [12,31,'Канун Нового года'],
-];
-function calendar() {
+function calendarDates(year) {
+  const dates = occasions(year).map(({id,date,label}) => [date.getMonth()+1,date.getDate(),label,id]);
+  const extras = [...[2,3,4,5,6,8].map(day => [1,day,'Новогодние каникулы']), [3,20,'Международный день счастья'], [4,22,'День Земли'], [5,15,'Международный день семей'], [7,30,'Международный день дружбы'], [9,21,'Международный день мира'], [10,1,'Международный день пожилых людей'], [10,5,'Всемирный день учителя'], [11,13,'Всемирный день доброты']];
+  return dates.concat(extras).sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+}
+function calendar(availableHolidays) {
   const today = new Date();
   const month = new Date(today.getFullYear(), today.getMonth(), 1);
   const format = (date, options) => date.toLocaleDateString('ru-RU', options);
-  const upcoming = [today.getFullYear(), today.getFullYear()+1].flatMap(year => holidays.map(([m,d,name]) => ({
+  const upcoming = [today.getFullYear(), today.getFullYear()+1].flatMap(year => calendarDates(year).map(([m,d,name]) => ({
     date: new Date(year,m-1,d), name,
   }))).find(item => item.date >= new Date(today.getFullYear(),today.getMonth(),today.getDate()));
   byId('holiday-reminder').textContent = (today.toDateString() === upcoming.date.toDateString() ? 'Сегодня' : 'Ближайший праздник') + ' — ' + upcoming.name + ', ' + format(upcoming.date,{month:'long', day:'numeric'}) + '.';
@@ -199,18 +195,19 @@ function calendar() {
       label.textContent = day;
       grid.append(label);
     }
+    const holidays = calendarDates(month.getFullYear());
     const last = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
     for (let day=1;day<=last;day++) {
       const cell = document.createElement('span');
       if (day===1) cell.style.gridColumnStart = String((month.getDay()+6)%7+1);
       cell.textContent = day;
       if (day===today.getDate() && month.getMonth()===today.getMonth() && month.getFullYear()===today.getFullYear()) cell.setAttribute('aria-current','date');
-      const holiday = holidays.find(([m,d])=>m===month.getMonth()+1 && d===day);
-      if (holiday) {
+      const matches = holidays.filter(([m,d])=>m===month.getMonth()+1 && d===day);
+      for (const holiday of matches) {
         cell.className = 'marked-day';
-        cell.title = holiday[2];
+        cell.title = matches.map(event => event[2]).join(', ');
         const item = document.createElement('li');
-        item.textContent = format(new Date(month.getFullYear(),month.getMonth(),day),{day:'numeric',month:'long'}) + ' · ' + holiday[2];
+        item.textContent = format(new Date(month.getFullYear(),month.getMonth(),day),{day:'numeric',month:'long'}) + ' · ' + holiday[2] + (availableHolidays.has(holiday[3]) ? '' : ' · скоро');
         events.append(item);
       }
       grid.append(cell);
@@ -224,13 +221,13 @@ function calendar() {
   draw();
 }
 
-export function initializeHome(listedThemes, createDraft) {
+export function initializeHome(listedThemes, createDraft, availableHolidays) {
   featuredGallery(listedThemes, createDraft);
   carousel('review', reviews.length, index => {
     byId('review-quote').textContent = '«' + reviews[index][0] + '»';
     byId('review-author').textContent = reviews[index][1];
   });
-  calendar();
+  calendar(availableHolidays);
   new IntersectionObserver(([entry]) => {
     document.querySelector('.home-dock').hidden = entry.isIntersecting;
   }).observe(document.querySelector('.site-header'));

@@ -512,3 +512,6 @@ button[aria-busy=true] { cursor: wait; }
   font: 400 1.08em/1 "Bad Script", cursive;
   letter-spacing: normal;
 }
+
+body:not([data-step="demo"]) #demo-back { display: none; }
+#demo-back svg { width: 1em; height: 1em; }

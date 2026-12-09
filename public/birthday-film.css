@@ -231,4 +231,4 @@ handmade-birthday-film .birthday-film-message .postcard-name { color: #873122; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .birthday-film-controls button { min-width: 0; padding-inline: .35rem; }
-.birthday-film-controls button:first-child, .birthday-film-controls .birthday-film-dismiss { grid-column: 1 / -1; }
+.birthday-film-controls .primary, .birthday-film-controls .birthday-film-dismiss { grid-column: 1 / -1; }

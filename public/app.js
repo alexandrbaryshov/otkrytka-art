@@ -1,9 +1,14 @@
+import { occasions } from './occasions.js';
 import { initializeHome } from '/home-frame.js';
 import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, templateFor, upcomingHolidays } from '/templates.js';
 import { playLetterFilm } from '/film.js';
 import { renderCard } from "/player.js";
 
-const { holidays } = window.OTDUSHI_CONTENT;
+const originals = window.OTDUSHI_CONTENT.holidays;
+const annual = occasions(new Date().getFullYear()).map(({id,label}) => ({
+  ...originals.find(item => item.id === id), id, label,
+}));
+const holidays = [originals[0], ...annual, ...originals.slice(1).filter(item => !annual.some(event => event.id === item.id))];
 const query = new URLSearchParams(location.search);
 const snapshot = document.getElementById("catalog-summary")?.dataset.editions;
 const listedThemes = snapshot ? JSON.parse(snapshot).map(([id,version]) => templateFor(id, version)).filter(Boolean) : catalog;
@@ -599,6 +604,7 @@ document.addEventListener("click", event => {
     route(wizardUrl("/", {view:"holiday", theme:query.get("theme"), edition:query.get("edition")}));
   } else if (holidayShift) selectHoliday(state.holiday + Number(holidayShift));
   else if (holidayIndex !== undefined) {
+    if (!availableHolidays.has(holidays[Number(holidayIndex)].id)) return;
     selectHoliday(Number(holidayIndex)); holidayWheel.focus({preventScroll:true});
   } else if (themeShift) selectTheme(state.theme + Number(themeShift));
   else if (themeIndex !== undefined) {
@@ -712,7 +718,7 @@ async function boot() {
     if (query.get("view") === "holiday" || query.has("mode")) {
       showScreen("holiday");
     } else {
-      initializeHome(listedThemes, createDraft);
+      initializeHome(listedThemes, createDraft, availableHolidays);
       const previous = recall("otdushi:last-draft");
       if (previous) { find("resume-draft").href = createPath(previous); find("resume-draft").hidden = false; }
       showScreen("recipient", { focus:false });
