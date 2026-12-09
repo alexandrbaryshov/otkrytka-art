@@ -181,10 +181,8 @@ body:has(.featured-preview[open]) { overflow: hidden; }
     content: "";
     position: absolute;
     inset: -184px -20px 0;
-    background-image:
-      radial-gradient(circle at 17% 24%, #fff 1.5px, #adc0cc88 2px, transparent 3px),
-      radial-gradient(circle at 72% 66%, #ffffffe0 1px, #adc0cc70 1.7px, transparent 2.5px);
-    background-size: 139px 184px;
+    background-image: url("/assets/shared/home-snow.svg");
+    background-size: 178px 184px;
     animation: home-snowfall 7s linear infinite;
   }
   .home-snow::after { background-size: 207px 184px; background-position: 41px 55px; opacity: .65; animation-duration: 10s; animation-delay: -4s; }
