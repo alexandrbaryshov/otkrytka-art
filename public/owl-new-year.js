@@ -41,7 +41,7 @@ class OwlNewYear extends HTMLElement {
     const read = document.createElement('button');
     read.type = 'button';
     read.textContent = 'К поздравлению';
-    read.hidden = open;
+    read.disabled = open;
     const sound = document.createElement('button');
     sound.type = 'button';
     sound.textContent = 'Выключить музыку';
@@ -57,14 +57,14 @@ class OwlNewYear extends HTMLElement {
       play.disabled = false;
       play.textContent = 'Смотреть снова';
       const moveFocus = document.activeElement === read || document.activeElement === play;
-      read.hidden = true;
+      read.disabled = true;
       if (moveFocus && this.message.hasChildNodes()) this.message.focus({preventScroll: true});
       this.afterReveal?.();
       this.afterReveal = null;
     };
     this.open = async () => {
       play.disabled = true;
-      if (!(await this.loadCard())) {
+      if (this.beforeOpen && !(await this.loadCard())) {
         play.disabled = false;
         return;
       }
@@ -73,7 +73,7 @@ class OwlNewYear extends HTMLElement {
         return;
       }
       this.message.hidden = true;
-      read.hidden = false;
+      read.disabled = false;
       read.focus({preventScroll: true});
       this.audio.currentTime = 0;
       this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
@@ -85,8 +85,6 @@ class OwlNewYear extends HTMLElement {
     play.onclick = this.open;
     read.onclick = async () => {
       if (!(await this.loadCard())) return;
-      this.audio.pause();
-      sound.hidden = true;
       if (this.closeFilm) this.closeFilm();
       else reveal();
     };

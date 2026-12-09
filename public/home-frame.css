@@ -221,3 +221,8 @@ body:has(.featured-preview[open]) { overflow: hidden; }
 #featured-error { grid-area: error; margin: 0; }
 .featured-actions { grid-area: actions; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; width: min(100%, 32rem); margin: 0 auto; }
 .featured-actions > * { display: grid; place-items: center; min-height: 44px; padding: .4rem; text-align: center; line-height: 1.15; }
+
+#featured-title, #featured-caption { white-space: nowrap; }
+.featured-preview > header { gap: .5rem; container-type: inline-size; }
+#featured-title { font-size: clamp(.8rem, 4.5cqw, 1.75rem); }
+#featured-caption { font-size: clamp(.85rem, 4vw, 1.15rem); }

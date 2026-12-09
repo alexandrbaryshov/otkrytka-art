@@ -518,3 +518,8 @@ body:not([data-step="demo"]) #demo-back { display: none; }
 
 body[data-step="demo"] #journey { align-items: start; }
 .screen[data-screen="demo"] { padding-top: clamp(.6rem, 1.8vh, 1rem); }
+
+#demo-title, #theme-caption { white-space: nowrap; }
+#demo-title { font-size: clamp(1rem, 5.8vw, 2.5rem); margin-block: 0 .35rem; }
+#demo-card { margin-block-start: .35rem; }
+#theme-caption { font-size: clamp(.9rem, 4.3vw, 1.25rem); }

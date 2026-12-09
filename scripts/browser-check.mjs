@@ -297,6 +297,18 @@ async function checkFeaturedDrafts() {
       const response = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday}});
       assert.equal(response.status(),409);
     }
+    await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
+    const paper = page.locator('#demo-card owl-new-year');
+    await paper.getByRole('button', {name:'Открыть открытку'}).click();
+    const skip = paper.getByRole('button', {name:'К поздравлению'});
+    const music = paper.getByRole('button', {name:'Выключить музыку'});
+    await expect(music).toBeVisible();
+    const before = await music.boundingBox();
+    await skip.click();
+    await expect(skip).toBeDisabled();
+    assert.equal((await music.boundingBox()).x, before.x);
+    await paper.getByRole('button', {name:'Смотреть снова'}).click();
+    await expect(skip).toBeEnabled();
     for (const [index,[theme,holiday]] of samples.entries()) {
       await page.goto('/');
       const cover = page.locator('#featured-cards button').nth(index + 2);
@@ -306,6 +318,15 @@ async function checkFeaturedDrafts() {
       await page.setViewportSize({width:390,height:650});
       const dialog = page.locator('#featured-preview');
       await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+      if (theme === 'handmade' && holiday === 'new-year') {
+        await expect.poll(() => dialog.locator('owl-new-year').evaluate(card =>
+          !card.querySelector("video").muted && !card.audio.muted && !card.audio.paused && card.audio.currentTime > .1
+        )).toBe(true);
+      }
+      const titleFits = await dialog.locator('#featured-title').evaluate(title =>
+        title.scrollWidth <= title.clientWidth + 1 && title.getBoundingClientRect().right <= innerWidth
+      );
+      assert.ok(titleFits);
       await expect(dialog.getByRole('button', {name:'К поздравлению'})).toHaveCount(0);
       await expect(dialog.getByRole('button', {name:/музыку/i})).toHaveCount(0);
       assert.ok(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
