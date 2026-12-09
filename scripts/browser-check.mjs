@@ -80,8 +80,8 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await selected.click();
     const example = author.getByRole('dialog', {name:'Аниме'});
     await expect(example).toBeVisible();
-    if (!team) await example.getByRole('button', {name:'К поздравлению'}).click();
-    await expect(example.getByText('С любовью, Света')).toBeVisible();
+    await expect(example.getByRole('button', {name:'К поздравлению'})).toHaveCount(0);
+    await expect(example.getByText('С любовью, Света')).toBeVisible({timeout:60000});
     await example.getByRole('button', {name:'Назад'}).click();
     await expect(example).toHaveCount(0);
     if (team) await author.goto('/?mode=team&view=holiday');
@@ -306,11 +306,20 @@ async function checkFeaturedDrafts() {
         await expect(page.locator('#featured-caption')).toContainText((i+2)+' / 5');
       }
       await selected.click();
+      await page.setViewportSize({width:390,height:650});
       const dialog = page.locator('#featured-preview');
       await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
+      await expect(dialog.getByRole('button', {name:'К поздравлению'})).toHaveCount(0);
+      await expect(dialog.getByRole('button', {name:/музыку/i})).toHaveCount(0);
+      assert.ok(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1));
+      for (const control of await dialog.locator('button:visible, a:visible, video:visible').all()) {
+        const box = await control.boundingBox();
+        assert.ok(box && box.y >= -1 && box.y + box.height <= 651);
+      }
       await dialog.getByRole('button', {name:'Хочу такую'}).click();
       await page.waitForURL('**/create/*');
       const draft = await (await page.request.get('/api/drafts/'+new URL(page.url()).pathname.split('/').pop())).json();
+      await page.setViewportSize({width:390,height:844});
       assert.equal(draft.theme,theme);
       assert.equal(draft.holiday,holiday);
       await expect(page.locator('#recipient-name')).toHaveValue('');

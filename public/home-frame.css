@@ -192,3 +192,32 @@ body:has(.featured-preview[open]) { overflow: hidden; }
   50% { transform: translate(9px, 92px); }
   to { transform: translateY(184px); }
 }
+
+.featured-preview[open] {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  grid-template: "title" auto "player" minmax(0,1fr) "error" auto "actions" auto / minmax(0,1fr);
+  gap: .35rem;
+}
+.featured-preview > header { grid-area: title; margin: 0; }
+#featured-player { grid-area: player; container-type: size; display: grid; place-items: center; }
+#featured-player > * { width: min(100%, 32rem, calc((100cqh - 3.25rem) * .5625)); }
+#featured-player > :is(soviet-birthday,hero-birthday) { width: min(100%, 32rem, calc((100cqh - 3.25rem) * .75)); }
+#featured-player > anime-birthday { width: min(100%, 32rem, calc((100cqh - 3.25rem) * 320 / 481)); }
+#featured-player :is(.birthday-film-controls, .new-year-controls) { margin-top: .35rem; grid-template-columns: 1fr; }
+#featured-player .birthday-film-controls .secondary,
+#featured-player .new-year-controls button:not(:first-child) { display: none; }
+#featured-player :is(.birthday-film-controls, .new-year-controls) button { min-height: 44px; padding-block: .25rem; }
+#featured-error { grid-area: error; margin: 0; }
+.featured-actions { grid-area: actions; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; width: min(100%, 32rem); margin: 0 auto; }
+.featured-actions > * { display: grid; place-items: center; min-height: 44px; padding: .4rem; text-align: center; line-height: 1.15; }

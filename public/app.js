@@ -5,7 +5,8 @@ import { playLetterFilm } from '/film.js';
 import { renderCard } from "/player.js";
 
 const originals = window.OTDUSHI_CONTENT.holidays;
-const annual = occasions(new Date().getFullYear()).map(({id,label}) => ({
+const calendarOnly = new Set(["old-new-year", "constitution", "new-year-eve"]);
+const annual = occasions(new Date().getFullYear()).filter(item => !calendarOnly.has(item.id)).map(({id,label}) => ({
   ...originals.find(item => item.id === id), id, label,
 }));
 const holidays = [originals[0], ...annual, ...originals.slice(1).filter(item => !annual.some(event => event.id === item.id))];

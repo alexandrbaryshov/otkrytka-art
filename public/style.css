@@ -515,3 +515,6 @@ button[aria-busy=true] { cursor: wait; }
 
 body:not([data-step="demo"]) #demo-back { display: none; }
 #demo-back svg { width: 1em; height: 1em; }
+
+body[data-step="demo"] #journey { align-items: start; }
+.screen[data-screen="demo"] { padding-top: clamp(.6rem, 1.8vh, 1rem); }
