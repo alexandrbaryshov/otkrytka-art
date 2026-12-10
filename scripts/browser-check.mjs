@@ -297,6 +297,27 @@ async function checkFeaturedDrafts() {
       const response = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday}});
       assert.equal(response.status(),409);
     }
+    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-watercolor&holiday=christmas');
+    await page.locator('#demo-personalize').click();
+    await page.waitForURL('**/create/*');
+    const greeting = 'Светлого Рождества и тепла вашему дому!';
+    await page.locator('#recipient-name').fill('Варя');
+    await page.locator('#greeting-text').fill(greeting);
+    await page.locator('#signature').fill('Катя');
+    await page.getByRole('button', {name:'Посмотреть открытку', exact:true}).click();
+    const christmas = page.locator('#finished-card owl-new-year');
+    const message = christmas.getByText(greeting, {exact:true});
+    await expect(message).toBeHidden();
+    await christmas.getByRole('button', {name:'Открыть открытку'}).click();
+    await expect.poll(() => christmas.evaluate(card => card.audio.currentTime)).toBeGreaterThan(0);
+    await expect(message).toBeHidden();
+    await expect(message).toBeVisible({timeout:15000});
+    const media = await christmas.evaluate(card => {
+      const video = card.querySelector('video');
+      return [video.ended, video.videoWidth, video.videoHeight, video.duration, card.audio.duration];
+    });
+    assert.deepEqual(media.slice(0,4), [true, 432, 768, 10]);
+    assert.ok(Math.abs(media[4] - 15) < .05);
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
     await paper.getByRole('button', {name:'Открыть открытку'}).click();
