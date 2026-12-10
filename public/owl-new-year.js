@@ -6,9 +6,9 @@ class OwlNewYear extends HTMLElement {
     this.beforeOpen = beforeOpen;
     this.afterReveal = afterReveal;
     this.className = 'owl-new-year';
-    const fairyTale = scene.kind === 'christmas-fairy-tale';
-    this.classList.toggle('christmas-watercolor', scene.kind === 'christmas' || fairyTale);
-    this.classList.toggle('christmas-fairy-tale', fairyTale);
+    const verticalChristmas = ['christmas-fairy-tale', 'christmas-glass-angel'].includes(scene.kind);
+    this.classList.toggle('christmas-watercolor', scene.kind === 'christmas' || verticalChristmas);
+    this.classList.toggle('christmas-vertical', verticalChristmas);
     const gatsby = scene.kind === 'gatsby';
     const anime = scene.kind === 'anime';
     const paper = scene.kind === 'paper';

@@ -210,6 +210,28 @@ designs['christmas-fairy-tale'] = {
   },
 };
 
+designs['christmas-glass-angel'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'christmas-glass-angel',
+      version: 1,
+      holiday: 'christmas',
+      label: 'Стеклянный ангел',
+      caption: 'Стеклянный ангел',
+      palette: 'handmade',
+      coverImage: '/assets/cards/christmas/christmas-glass-angel.webp',
+      christmasScene: {
+        kind: 'christmas-glass-angel',
+        label: 'Стеклянный ангел',
+        coverImage: '/assets/cards/christmas/christmas-glass-angel.webp',
+        video: '/assets/cards/christmas/christmas-glass-angel.mp4',
+        music: '/assets/cards/christmas/christmas-glass-angel.m4a',
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {

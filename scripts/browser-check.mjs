@@ -298,12 +298,13 @@ async function checkFeaturedDrafts() {
       assert.equal(response.status(),409);
     }
     await page.goto('/catalog?mode=personal&holiday=christmas');
-    await expect(page.locator('#cards-track button')).toHaveCount(2);
+    await expect(page.locator('#cards-track button')).toHaveCount(3);
     await expect(page.locator('#cards-track button').nth(0)).toHaveAttribute('aria-label','Рождественская акварель');
     await expect(page.locator('#cards-track button').nth(1)).toHaveAttribute('aria-label','Рождественская сказка');
+    await expect(page.locator('#cards-track button').nth(2)).toHaveAttribute('aria-label','Стеклянный ангел');
     const placeholder = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday:'christmas'}});
     assert.equal(placeholder.status(),409);
-    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-fairy-tale&holiday=christmas');
+    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-glass-angel&holiday=christmas');
     await page.locator('#demo-personalize').click();
     await page.waitForURL('**/create/*');
     const greeting = 'Светлого Рождества и тепла вашему дому!';
