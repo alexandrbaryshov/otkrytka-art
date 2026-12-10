@@ -25,7 +25,7 @@ class OwlNewYear extends HTMLElement {
     video.preload = 'none';
     video.muted = gatsby;
     video.setAttribute('aria-label', scene.label);
-    this.audio = new Audio(scene.music);
+    this.audio = scene.music ? new Audio(scene.music) : video;
     this.audio.preload = 'none';
 
     const stage = document.createElement('div');
@@ -47,11 +47,12 @@ class OwlNewYear extends HTMLElement {
     read.disabled = open;
     const sound = document.createElement('button');
     sound.type = 'button';
-    sound.textContent = 'Выключить музыку';
+    const soundName = scene.music ? 'музыку' : 'звук';
+    sound.textContent = 'Выключить ' + soundName;
     sound.hidden = true;
     sound.onclick = () => {
       this.audio.muted = !this.audio.muted;
-      sound.textContent = this.audio.muted ? 'Включить музыку' : 'Выключить музыку';
+      sound.textContent = (this.audio.muted ? 'Включить ' : 'Выключить ') + soundName;
     };
     this.audio.onended = () => { sound.hidden = true; };
 
@@ -66,6 +67,7 @@ class OwlNewYear extends HTMLElement {
       this.afterReveal = null;
     };
     this.open = async () => {
+      this.closeFilm?.();
       play.disabled = true;
       if (this.beforeOpen && !(await this.loadCard())) {
         play.disabled = false;
@@ -79,12 +81,20 @@ class OwlNewYear extends HTMLElement {
       read.disabled = false;
       read.focus({preventScroll: true});
       this.audio.currentTime = 0;
-      this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
+      if (scene.music) {
+        this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
+      } else {
+        sound.hidden = false;
+      }
       this.closeFilm = playLetterFilm(this, video, scene.video, () => {
         this.closeFilm = null;
+        if (!scene.music) sound.hidden = true;
         if (this.isConnected) reveal();
       });
     };
+    video.addEventListener('timeupdate', () => {
+      if (video.currentTime >= scene.greetingAt && this.message.hidden) reveal();
+    });
     play.onclick = this.open;
     read.onclick = async () => {
       if (!(await this.loadCard())) return;

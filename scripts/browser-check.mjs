@@ -322,11 +322,13 @@ async function checkFeaturedDrafts() {
     await expect(message).toBeVisible({timeout:15000});
     const media = await christmas.evaluate(card => {
       const video = card.querySelector('video');
-      return [video.ended, video.videoWidth, video.videoHeight, video.duration, card.audio.duration];
+      return [card.audio === video, video.videoWidth, video.videoHeight,
+        video.duration, video.currentTime, video.ended];
     });
     assert.deepEqual(media.slice(0,3), [true, 720, 1280]);
-    assert.ok(Math.abs(media[3] - 10) < .05);
-    assert.ok(Math.abs(media[4] - 15) < .05);
+    assert.ok(Math.abs(media[3] - 15) < .05);
+    assert.ok(media[4] >= 10 && media[4] < 15);
+    assert.equal(media[5], false);
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
     await paper.getByRole('button', {name:'Открыть открытку'}).click();
