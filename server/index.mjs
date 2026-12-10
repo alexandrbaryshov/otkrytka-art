@@ -15,7 +15,7 @@ import { admin,getCookie,cookieOptions } from './admin.mjs';
 import { support,initSupport } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { offers, digest,token,read,authorize,fail } from './domain.mjs';
-import { birthdaySceneFor, newYearSceneFor, styleName, templateFor, upcomingHolidays } from '../public/templates.js';
+import { birthdaySceneFor, holidayFilmFor, styleName, templateFor, upcomingHolidays } from '../public/templates.js';
 
 const production=process.env.NODE_ENV==='production';
 const root=path.resolve(process.env.STATIC_DIR || (production?'dist':'public'));
@@ -113,7 +113,7 @@ app.get('/gift/:id',async(req,res)=>{
   if(row.refunded_at || new Date(row.expires_at)<=new Date()) return res.status(410).sendFile(page('expired.html'));
   const card=row.publication;
   const template=templateFor(card?.theme,card?.templateVersion);
-  if (template && (birthdaySceneFor(template, card.holiday) || newYearSceneFor(template, card.holiday)?.video)) {
+  if (template && (birthdaySceneFor(template, card.holiday) || holidayFilmFor(template, card.holiday))) {
     const html=await readFile(page('service.html'),'utf8');
     return res.type('html').send(html.replace('id="service"',`id="service" data-gift-theme="${template.id}" data-gift-edition="${template.version}" data-gift-holiday="${card.holiday}"`));
   }

@@ -166,6 +166,28 @@ designs.nutcracker = {
   },
 };
 
+designs['christmas-watercolor'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'christmas-watercolor',
+      version: 1,
+      holiday: 'christmas',
+      label: 'Рождественская акварель',
+      caption: 'Рождественская акварель',
+      palette: 'handmade',
+      coverImage: '/assets/cards/christmas/christmas-watercolor.webp',
+      christmasScene: {
+        kind: 'christmas',
+        label: 'Рождественская акварель',
+        coverImage: '/assets/cards/christmas/christmas-watercolor.webp',
+        video: '/assets/cards/christmas/christmas-watercolor.mp4',
+        music: '/assets/cards/christmas/christmas-music.m4a',
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 // Records saved before the catalogue was versioned belong to edition 1.
@@ -189,6 +211,12 @@ export function birthdaySceneFor(template, holiday) {
 
 export function newYearSceneFor(template, holiday) {
   return holiday === 'new-year' ? template?.newYearScene : undefined;
+}
+
+export function holidayFilmFor(template, holiday) {
+  if (holiday === 'christmas') return template?.christmasScene;
+  const scene = newYearSceneFor(template, holiday);
+  return scene?.video ? scene : undefined;
 }
 
 export function styleName(template, holiday) {

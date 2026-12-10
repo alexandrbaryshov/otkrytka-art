@@ -1,4 +1,4 @@
-import { birthdaySceneFor, isPaperBirthday, newYearSceneFor, templateFor } from './templates.js';
+import { birthdaySceneFor, holidayFilmFor, isPaperBirthday, newYearSceneFor, templateFor } from './templates.js';
 import { renderOwlNewYear } from './owl-new-year.js';
 import { renderNewYearCard } from './soviet-new-year.js';
 import { renderBirthdayCard } from './handmade-birthday.js';
@@ -11,11 +11,12 @@ export function renderCard(target, card, options) {
   const { holidays = [] } = window.OTDUSHI_CONTENT || {};
   const holiday = holidays.find(item => item.id === card.holiday);
   const theme = templateFor(card.theme, card.templateVersion);
-  const newYearScene = newYearSceneFor(theme, card.holiday);
-  if (newYearScene?.video) {
-    renderOwlNewYear(target, card, newYearScene, options);
+  const film = holidayFilmFor(theme, card.holiday);
+  if (film) {
+    renderOwlNewYear(target, card, film, options);
     return;
   }
+  const newYearScene = newYearSceneFor(theme, card.holiday);
   if (newYearScene) {
     renderNewYearCard(target, card, newYearScene);
     return;

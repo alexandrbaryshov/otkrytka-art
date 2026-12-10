@@ -418,6 +418,10 @@ button[aria-busy=true] { cursor: wait; }
 }
 
 .card-cover .cover-image { display: block; width: 100%; height: 100%; object-fit: contain; min-height: 0; position: relative; }
+.template--christmas-watercolor .card-cover { display: block; padding: 0; background: #e5f1f1; }
+.template--christmas-watercolor .card-cover::before,
+.template--christmas-watercolor .card-cover:has(> .cover-image)::after { content: none; }
+.template--christmas-watercolor .cover-image { object-fit: cover; object-position: center; }
 .template--anime-birthday .card-cover { display: block; padding: 0; background: #fb4b91; }
 .template--anime-birthday .card-cover::before { content: none; }
 .template--soviet-birthday .card-cover { display: block; padding: 0; background: #bed9e3; }

@@ -6,6 +6,7 @@ class OwlNewYear extends HTMLElement {
     this.beforeOpen = beforeOpen;
     this.afterReveal = afterReveal;
     this.className = 'owl-new-year';
+    this.classList.toggle('christmas-watercolor', scene.kind === 'christmas');
     const gatsby = scene.kind === 'gatsby';
     const anime = scene.kind === 'anime';
     const paper = scene.kind === 'paper';
@@ -121,7 +122,9 @@ customElements.define('owl-new-year', OwlNewYear);
 
 export function renderOwlNewYear(target, card, scene, options) {
   const current = target.firstElementChild;
-  if (!options && current instanceof OwlNewYear && current.card.id === card.id) {
+  if (!options && current instanceof OwlNewYear && current.card.id === card.id &&
+      current.card.theme === card.theme && current.card.holiday === card.holiday &&
+      current.card.templateVersion === card.templateVersion) {
     current.updateCard(card);
     return;
   }

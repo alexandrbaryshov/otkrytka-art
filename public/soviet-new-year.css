@@ -99,6 +99,23 @@ soviet-new-year {
   display: none;
 }
 
+.christmas-watercolor video {
+  aspect-ratio: 576 / 808;
+}
+
+.christmas-watercolor .new-year-message {
+  inset: auto 6% 6%;
+  max-height: 48%;
+  color: #183e50;
+  background: #f4fbfcf5;
+  border-color: #a7ccd1;
+  box-shadow: 0 .4rem 1.2rem #193d5059;
+}
+
+.christmas-watercolor .postcard-words {
+  white-space: pre-wrap;
+}
+
 .nutcracker-new-year .new-year-message {
   inset: auto 5% 5%;
   max-height: 45%;

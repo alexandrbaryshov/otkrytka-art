@@ -9,7 +9,7 @@ export function field(value,max,required=false) {
   return value.trim();
 }
 export const themes = Object.fromEntries(catalog.map(({ id, label }) => [id, label]));
-export const holidays = {'victory-day':'С Днём Победы!', 'labour-day':'С Первомаем!', 'birthday':'С днём рождения!', 'new-year':'С Новым годом!', 'march-8':'С 8 Марта!', 'february-23':'С 23 Февраля!', anniversary:'С юбилеем!',wedding:'С днём свадьбы!',valentine:'С Днём влюблённых!'};
+export const holidays = {'victory-day':'С Днём Победы!', 'labour-day':'С Первомаем!', 'birthday':'С днём рождения!', 'new-year':'С Новым годом!', 'christmas':'С Рождеством Христовым!', 'march-8':'С 8 Марта!', 'february-23':'С 23 Февраля!', anniversary:'С юбилеем!',wedding:'С днём свадьбы!',valentine:'С Днём влюблённых!'};
 export { offers };
 export const event = (db,kind,id=null) => db.query('INSERT INTO events(kind,draft) VALUES($1,$2)',[kind,id]);
 export async function authorize(row,req,db={query}) {
