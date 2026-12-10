@@ -298,13 +298,14 @@ async function checkFeaturedDrafts() {
       assert.equal(response.status(),409);
     }
     await page.goto('/catalog?mode=personal&holiday=christmas');
-    await expect(page.locator('#cards-track button')).toHaveCount(3);
-    await expect(page.locator('#cards-track button').nth(0)).toHaveAttribute('aria-label','Рождественская акварель');
+    await expect(page.locator('#cards-track button')).toHaveCount(4);
+    await expect(page.locator('#cards-track button').nth(0)).toHaveAttribute('aria-label','В советском стиле');
     await expect(page.locator('#cards-track button').nth(1)).toHaveAttribute('aria-label','Рождественская сказка');
     await expect(page.locator('#cards-track button').nth(2)).toHaveAttribute('aria-label','Стеклянный ангел');
+    await expect(page.locator('#cards-track button').nth(3)).toHaveAttribute('aria-label','В бумажном стиле');
     const placeholder = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday:'christmas'}});
     assert.equal(placeholder.status(),409);
-    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-glass-angel&holiday=christmas');
+    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-paper&holiday=christmas');
     await page.locator('#demo-personalize').click();
     await page.waitForURL('**/create/*');
     const greeting = 'Светлого Рождества и тепла вашему дому!';
@@ -323,7 +324,8 @@ async function checkFeaturedDrafts() {
       const video = card.querySelector('video');
       return [video.ended, video.videoWidth, video.videoHeight, video.duration, card.audio.duration];
     });
-    assert.deepEqual(media.slice(0,4), [true, 432, 768, 10]);
+    assert.deepEqual(media.slice(0,3), [true, 720, 1280]);
+    assert.ok(Math.abs(media[3] - 10) < .05);
     assert.ok(Math.abs(media[4] - 15) < .05);
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');

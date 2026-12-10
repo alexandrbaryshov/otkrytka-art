@@ -173,13 +173,13 @@ designs['christmas-watercolor'] = {
       id: 'christmas-watercolor',
       version: 1,
       holiday: 'christmas',
-      label: 'Рождественская акварель',
-      caption: 'Рождественская акварель',
+      label: 'В советском стиле',
+      caption: 'В советском стиле',
       palette: 'handmade',
       coverImage: '/assets/cards/christmas/christmas-watercolor.webp',
       christmasScene: {
         kind: 'christmas',
-        label: 'Рождественская акварель',
+        label: 'В советском стиле',
         coverImage: '/assets/cards/christmas/christmas-watercolor.webp',
         video: '/assets/cards/christmas/christmas-watercolor.mp4',
         music: '/assets/cards/christmas/christmas-music.m4a',
@@ -227,6 +227,28 @@ designs['christmas-glass-angel'] = {
         coverImage: '/assets/cards/christmas/christmas-glass-angel.webp',
         video: '/assets/cards/christmas/christmas-glass-angel.mp4',
         music: '/assets/cards/christmas/christmas-glass-angel.m4a',
+      },
+    },
+  },
+};
+
+designs['christmas-paper'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'christmas-paper',
+      version: 1,
+      holiday: 'christmas',
+      label: 'В бумажном стиле',
+      caption: 'В бумажном стиле',
+      palette: 'handmade',
+      coverImage: '/assets/cards/christmas/christmas-paper.webp',
+      christmasScene: {
+        kind: 'christmas-paper',
+        label: 'В бумажном стиле',
+        coverImage: '/assets/cards/christmas/christmas-paper.webp',
+        video: '/assets/cards/christmas/christmas-paper.mp4',
+        music: '/assets/cards/christmas/christmas-paper.m4a',
       },
     },
   },
