@@ -1,6 +1,6 @@
 import { occasions } from './occasions.js';
 import { initializeHome } from '/home-frame.js';
-import { birthdaySceneFor, catalog, isPaperBirthday, newYearSceneFor, offers, styleName, templateFor, upcomingHolidays } from '/templates.js';
+import { birthdaySceneFor, catalog, fitsHoliday, isPaperBirthday, newYearSceneFor, offers, styleName, templateFor, upcomingHolidays } from '/templates.js';
 import { playLetterFilm } from '/film.js';
 import { renderCard } from "/player.js";
 
@@ -15,11 +15,10 @@ const snapshot = document.getElementById("catalog-summary")?.dataset.editions;
 const listedThemes = snapshot ? JSON.parse(snapshot).map(([id,version]) => templateFor(id, version)).filter(Boolean) : catalog;
 const catalogHoliday = query.get("holiday");
 const exampleId = location.pathname.match(/^\/catalog\/([^/]+)\/?$/)?.[1];
-const fitsHoliday = theme => !theme.holiday || theme.holiday === catalogHoliday;
-const themes = listedThemes.filter(theme => fitsHoliday(theme) || (!catalogHoliday && theme.id === exampleId));
+const themes = listedThemes.filter(theme => fitsHoliday(theme, catalogHoliday) || (!catalogHoliday && theme.id === exampleId));
 // An existing draft keeps its chosen edition when the author revisits the picker.
 const savedTemplate = query.has("edit") && templateFor(query.get("theme"), Number(query.get("edition")));
-if (savedTemplate && fitsHoliday(savedTemplate)) {
+if (savedTemplate && fitsHoliday(savedTemplate, catalogHoliday)) {
   const index = themes.findIndex(theme => theme.id === savedTemplate.id);
   if (index === -1) themes.push(savedTemplate);
   else themes[index] = savedTemplate;
@@ -150,7 +149,7 @@ const themeCards = themes.map((theme, index) => {
   button.type = "button";
   button.className = `carousel-card template template--${theme.palette}`;
   button.classList.toggle('template--soviet-new-year', Boolean(newYearScene));
-  button.classList.toggle('template--christmas-watercolor', theme.id === 'christmas-watercolor');
+  button.classList.toggle('template--christmas-watercolor', Boolean(theme.christmasScene));
   button.classList.toggle("template--paper-birthday", paperBirthday);
   button.classList.toggle("template--paper-birthday-film", Boolean(birthdayScene && theme.id === 'handmade' && !paperBirthday));
   button.classList.toggle("template--anime-birthday", Boolean(birthdayScene && theme.id === 'anime'));

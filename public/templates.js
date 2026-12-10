@@ -188,7 +188,34 @@ designs['christmas-watercolor'] = {
   },
 };
 
+designs['christmas-fairy-tale'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'christmas-fairy-tale',
+      version: 1,
+      holiday: 'christmas',
+      label: 'Рождественская сказка',
+      caption: 'Рождественская сказка',
+      palette: 'handmade',
+      coverImage: '/assets/cards/christmas/christmas-fairy-tale.webp',
+      christmasScene: {
+        kind: 'christmas-fairy-tale',
+        label: 'Рождественская сказка',
+        coverImage: '/assets/cards/christmas/christmas-fairy-tale.webp',
+        video: '/assets/cards/christmas/christmas-fairy-tale.mp4',
+        music: '/assets/cards/christmas/christmas-fairy-tale.m4a',
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
+
+export function fitsHoliday(template, holiday) {
+  if (holiday === 'christmas') return template.holiday === holiday;
+  return !template.holiday || template.holiday === holiday;
+}
 
 // Records saved before the catalogue was versioned belong to edition 1.
 export function templateFor(id, version = 1) {

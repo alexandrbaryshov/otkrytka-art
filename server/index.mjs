@@ -15,7 +15,7 @@ import { admin,getCookie,cookieOptions } from './admin.mjs';
 import { support,initSupport } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { offers, digest,token,read,authorize,fail } from './domain.mjs';
-import { birthdaySceneFor, holidayFilmFor, styleName, templateFor, upcomingHolidays } from '../public/templates.js';
+import { birthdaySceneFor, fitsHoliday, holidayFilmFor, styleName, templateFor, upcomingHolidays } from '../public/templates.js';
 
 const production=process.env.NODE_ENV==='production';
 const root=path.resolve(process.env.STATIC_DIR || (production?'dist':'public'));
@@ -93,8 +93,8 @@ app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   }
   const entries=await publicCatalog();
   const slug=typeof req.params.theme==='string'?req.params.theme:'';
-  const visibleEntries=entries.filter(theme=>!theme.holiday || theme.holiday===holiday);
-  const example=entries.find(theme=>theme.id===slug && (!holiday || !theme.holiday || theme.holiday===holiday));
+  const visibleEntries=entries.filter(theme=>fitsHoliday(theme, holiday));
+  const example=entries.find(theme=>theme.id===slug && (!holiday || fitsHoliday(theme, holiday)));
   const editions=JSON.stringify(entries.map(({id,version})=>[id,version]));
   html=html.replace('id="catalog-summary"', "id='catalog-summary' data-editions='" + editions + "'");
   html=html.replace(/(<span data-offer="(personal|team)">)[^<]+/g, (_match,tag,mode)=>tag+offers[mode]+' ₽');

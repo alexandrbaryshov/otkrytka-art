@@ -1,5 +1,5 @@
 import { enqueueMail, mailEnabled } from './mail.mjs';
-import { upcomingHolidays } from '../public/templates.js';
+import { fitsHoliday, templateFor, upcomingHolidays } from '../public/templates.js';
 import { chooseEdition } from './catalog.mjs';
 import express from 'express';
 import { attributeDraft } from './analytics.mjs';
@@ -29,12 +29,16 @@ function availableHoliday(value) {
   if (upcomingHolidays.has(value)) fail(409,'Открытки к этому празднику скоро появятся. Выберите другой праздник.');
   return choose(value,holidays);
 }
+function requireMatchingTemplate(template, holiday) {
+  if (!fitsHoliday(template, holiday)) fail(409,'Выберите оформление для этого праздника.');
+}
 api.post('/drafts',async(req,res)=>{
   const {mode,theme,holiday}=req.body;
   choose(mode,offers); choose(theme,themes); availableHoliday(holiday);
   const id=token();
   const row=await transaction(async tx=>{
     const template=await chooseEdition(tx,theme,req.body.templateVersion);
+    requireMatchingTemplate(template,holiday);
     const card={mode,theme,holiday,name:'',message:'',signature:'',photo:null,deadline:'',templateVersion:template.version,playerVersion:1};
     const result=await tx.query('INSERT INTO drafts(id,owner,invite,card) VALUES($1,$2,$3,$4) RETURNING *',[id,req.owner,mode==='team'?token():null,JSON.stringify(card)]);
     await attributeDraft(tx,req,id);
@@ -71,6 +75,9 @@ api.patch('/drafts/:id', async(req,res)=>res.json(await withOwner(req,async(tx,r
     card.templateVersion=template.version;
   }
   if('holiday' in req.body) card.holiday=availableHoliday(req.body.holiday);
+  if(card.theme!==row.card.theme || card.holiday!==row.card.holiday || card.templateVersion!==row.card.templateVersion) {
+    requireMatchingTemplate(templateFor(card.theme,card.templateVersion),card.holiday);
+  }
   if(req.body.photoUrl===null) card.photo=null;
   const result=await tx.query('UPDATE drafts SET last_activity=now(),card=$2,version=version+1 WHERE id=$1 RETURNING *',[row.id,JSON.stringify(card)]);
   return draftView(result.rows[0]);
