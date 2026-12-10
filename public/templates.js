@@ -254,6 +254,29 @@ designs['christmas-paper'] = {
   },
 };
 
+designs['christmas-oil-paint'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'christmas-oil-paint',
+      version: 1,
+      holiday: 'christmas',
+      label: 'Масляные краски',
+      caption: 'Масляные краски',
+      palette: 'handmade',
+      coverImage: '/assets/cards/christmas/christmas-oil-paint.webp',
+      christmasScene: {
+        kind: 'christmas-oil-paint',
+        label: 'Масляные краски',
+        coverImage: '/assets/cards/christmas/christmas-oil-paint.webp',
+        video: '/assets/cards/christmas/christmas-oil-paint.mp4',
+        music: '/assets/cards/christmas/christmas-oil-paint.m4a',
+        greetingDelay: 3000,
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {

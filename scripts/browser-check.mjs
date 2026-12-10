@@ -298,11 +298,12 @@ async function checkFeaturedDrafts() {
       assert.equal(response.status(),409);
     }
     await page.goto('/catalog?mode=personal&holiday=christmas');
-    await expect(page.locator('#cards-track button')).toHaveCount(4);
+    await expect(page.locator('#cards-track button')).toHaveCount(5);
     await expect(page.locator('#cards-track button').nth(0)).toHaveAttribute('aria-label','В советском стиле');
     await expect(page.locator('#cards-track button').nth(1)).toHaveAttribute('aria-label','Рождественская сказка');
     await expect(page.locator('#cards-track button').nth(2)).toHaveAttribute('aria-label','Стеклянный ангел');
     await expect(page.locator('#cards-track button').nth(3)).toHaveAttribute('aria-label','В бумажном стиле');
+    await expect(page.locator('#cards-track button').nth(4)).toHaveAttribute('aria-label','Масляные краски');
     const placeholder = await page.request.post('/api/drafts',{data:{mode:'personal',theme:'soviet',holiday:'christmas'}});
     assert.equal(placeholder.status(),409);
     await page.goto('/catalog?mode=personal&view=sample&theme=christmas-paper&holiday=christmas');
@@ -331,6 +332,34 @@ async function checkFeaturedDrafts() {
     assert.ok(Math.abs(media[3] - 15) < .05);
     assert.ok(media[4] >= 12 && media[4] < 15);
     assert.equal(media[5], false);
+    await page.goto('/catalog?mode=personal&view=sample&theme=christmas-oil-paint&holiday=christmas');
+    await page.locator('#demo-personalize').click();
+    await page.waitForURL('**/create/*');
+    await page.locator('#recipient-name').fill('Варя');
+    await page.locator('#greeting-text').fill(greeting);
+    await page.locator('#signature').fill('Катя');
+    await page.getByRole('button', {name:'Посмотреть открытку', exact:true}).click();
+    const oil = page.locator('#finished-card owl-new-year');
+    const oilGreeting = oil.getByText(greeting, {exact:true});
+    const timing = oil.evaluate(card => new Promise(resolve => {
+      const video = card.querySelector('video');
+      video.addEventListener('ended', () => {
+        const endedAt = performance.now();
+        const observer = new MutationObserver(() => {
+          if (card.message.hidden) return;
+          observer.disconnect();
+          resolve({delay: performance.now() - endedAt, musicDuration: card.audio.duration, musicPlaying: !card.audio.paused});
+        });
+        observer.observe(card.message, {attributes:true, attributeFilter:['hidden']});
+      }, {once:true});
+    }));
+    await oil.getByRole('button', {name:'Открыть открытку'}).click();
+    await expect(oilGreeting).toBeHidden();
+    await expect(oilGreeting).toBeVisible({timeout:16000});
+    const oilPlayback = await timing;
+    assert.ok(oilPlayback.delay >= 2900 && oilPlayback.delay < 3800);
+    assert.ok(Math.abs(oilPlayback.musicDuration - 15) < .05);
+    assert.equal(oilPlayback.musicPlaying, true);
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
     await paper.getByRole('button', {name:'Открыть открытку'}).click();

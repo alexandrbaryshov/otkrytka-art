@@ -6,7 +6,7 @@ class OwlNewYear extends HTMLElement {
     this.beforeOpen = beforeOpen;
     this.afterReveal = afterReveal;
     this.className = 'owl-new-year';
-    const verticalChristmas = ['christmas-fairy-tale', 'christmas-glass-angel', 'christmas-paper'].includes(scene.kind);
+    const verticalChristmas = ['christmas-fairy-tale', 'christmas-glass-angel', 'christmas-paper', 'christmas-oil-paint'].includes(scene.kind);
     this.classList.toggle('christmas-watercolor', scene.kind === 'christmas' || verticalChristmas);
     this.classList.toggle('christmas-vertical', verticalChristmas);
     const gatsby = scene.kind === 'gatsby';
@@ -57,6 +57,7 @@ class OwlNewYear extends HTMLElement {
     this.audio.onended = () => { sound.hidden = true; };
 
     const reveal = () => {
+      clearTimeout(this.greetingTimer);
       this.message.hidden = false;
       play.disabled = false;
       play.textContent = 'Смотреть снова';
@@ -89,7 +90,13 @@ class OwlNewYear extends HTMLElement {
       this.closeFilm = playLetterFilm(this, video, scene.video, () => {
         this.closeFilm = null;
         if (!scene.music) sound.hidden = true;
-        if (this.isConnected) reveal();
+        if (!this.isConnected) return;
+        if (scene.greetingDelay && video.ended && this.message.hidden &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          this.greetingTimer = setTimeout(reveal, scene.greetingDelay);
+        } else {
+          reveal();
+        }
       });
     };
     video.addEventListener('timeupdate', () => {
@@ -125,6 +132,7 @@ class OwlNewYear extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this.greetingTimer);
     this.closeFilm?.();
     this.audio.pause();
   }
