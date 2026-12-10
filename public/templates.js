@@ -248,7 +248,7 @@ designs['christmas-paper'] = {
         label: 'В бумажном стиле',
         coverImage: '/assets/cards/christmas/christmas-paper.webp',
         video: '/assets/cards/christmas/christmas-paper.mp4',
-        greetingAt: 10,
+        greetingAt: 12,
       },
     },
   },

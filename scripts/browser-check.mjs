@@ -319,6 +319,8 @@ async function checkFeaturedDrafts() {
     await christmas.getByRole('button', {name:'Открыть открытку'}).click();
     await expect.poll(() => christmas.evaluate(card => card.audio.currentTime)).toBeGreaterThan(0);
     await expect(message).toBeHidden();
+    await expect.poll(() => christmas.evaluate(card => card.audio.currentTime), {timeout:15000}).toBeGreaterThan(10);
+    await expect(message).toBeHidden();
     await expect(message).toBeVisible({timeout:15000});
     const media = await christmas.evaluate(card => {
       const video = card.querySelector('video');
@@ -327,7 +329,7 @@ async function checkFeaturedDrafts() {
     });
     assert.deepEqual(media.slice(0,3), [true, 720, 1280]);
     assert.ok(Math.abs(media[3] - 15) < .05);
-    assert.ok(media[4] >= 10 && media[4] < 15);
+    assert.ok(media[4] >= 12 && media[4] < 15);
     assert.equal(media[5], false);
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
