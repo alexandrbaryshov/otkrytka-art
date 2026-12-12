@@ -301,6 +301,30 @@ designs['wedding-love-is'] = {
   },
 };
 
+const floralWeddingCaption = 'Цветочная свадьба';
+const floralWeddingAssets = '/assets/cards/wedding/floral';
+designs['wedding-floral'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'wedding-floral',
+      version: 1,
+      holiday: 'wedding',
+      label: floralWeddingCaption,
+      caption: floralWeddingCaption,
+      palette: 'handmade',
+      coverImage: floralWeddingAssets + '/cover.webp',
+      weddingScene: {
+        kind: 'wedding-floral',
+        label: floralWeddingCaption,
+        coverImage: floralWeddingAssets + '/cover.webp',
+        video: floralWeddingAssets + '/floral.mp4',
+        music: floralWeddingAssets + '/waltz.m4a',
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {

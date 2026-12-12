@@ -150,7 +150,7 @@ const themeCards = themes.map((theme, index) => {
   button.className = `carousel-card template template--${theme.palette}`;
   button.classList.toggle('template--soviet-new-year', Boolean(newYearScene));
   button.classList.toggle('template--christmas-watercolor', Boolean(theme.christmasScene));
-  button.classList.toggle('template--wedding-love-is', Boolean(theme.weddingScene));
+  button.classList.toggle('template--wedding-film', Boolean(theme.weddingScene));
   button.classList.toggle("template--paper-birthday", paperBirthday);
   button.classList.toggle("template--paper-birthday-film", Boolean(birthdayScene && theme.id === 'handmade' && !paperBirthday));
   button.classList.toggle("template--anime-birthday", Boolean(birthdayScene && theme.id === 'anime'));

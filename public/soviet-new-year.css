@@ -120,7 +120,7 @@ soviet-new-year {
   white-space: pre-wrap;
 }
 
-.wedding-love-is .new-year-message {
+.wedding-film .new-year-message {
   inset: auto 6% 6%;
   max-height: 48%;
   color: #49283a;
@@ -129,7 +129,11 @@ soviet-new-year {
   box-shadow: 0 .4rem 1.2rem #49283a4d;
 }
 
-.wedding-love-is .postcard-words {
+.wedding-floral video {
+  aspect-ratio: 9 / 16;
+}
+
+.wedding-film .postcard-words {
   white-space: pre-wrap;
 }
 
