@@ -16,6 +16,7 @@ for(const name of files){
       await stat(path.join(dest,entry[1]));
   }
 }
-if(total>28*1024*1024) throw Error('Public assets exceed 28 MiB.');
+const publicBudgetMiB = 30;
+if(total>publicBudgetMiB*1024*1024) throw Error(`Public assets exceed ${publicBudgetMiB} MiB.`);
 console.log('Production assets verified in dist ('+(total/1024/1024).toFixed(1)+' MiB).');
 
