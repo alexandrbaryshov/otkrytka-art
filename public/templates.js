@@ -376,6 +376,31 @@ designs['wedding-cats'] = {
   },
 };
 
+const barbieAssets = '/assets/cards/wedding/barbie';
+const barbieCaption = 'в стиле Барби и Кен';
+const barbieCover = barbieAssets + '/cover.webp';
+designs['wedding-barbie'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'wedding-barbie',
+      version: 1,
+      holiday: 'wedding',
+      label: barbieCaption,
+      caption: barbieCaption,
+      palette: 'handmade',
+      coverImage: barbieCover,
+      weddingScene: {
+        kind: 'wedding-barbie',
+        label: barbieCaption,
+        coverImage: barbieCover,
+        video: barbieAssets + '/wedding.mp4',
+        music: barbieAssets + '/waltz.m4a',
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {
