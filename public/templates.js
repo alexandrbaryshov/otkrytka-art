@@ -277,6 +277,30 @@ designs['christmas-oil-paint'] = {
   },
 };
 
+const weddingLoveIsCaption = 'в стиле жвачки love is...';
+const weddingLoveIsAssets = '/assets/cards/wedding/love-is';
+designs['wedding-love-is'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'wedding-love-is',
+      version: 1,
+      holiday: 'wedding',
+      label: weddingLoveIsCaption,
+      caption: weddingLoveIsCaption,
+      palette: 'handmade',
+      coverImage: `${weddingLoveIsAssets}/cover.webp`,
+      weddingScene: {
+        kind: 'wedding-love-is',
+        label: weddingLoveIsCaption,
+        coverImage: `${weddingLoveIsAssets}/cover.webp`,
+        video: `${weddingLoveIsAssets}/love-is.mp4`,
+        music: `${weddingLoveIsAssets}/waltz.m4a`,
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {
@@ -308,6 +332,7 @@ export function newYearSceneFor(template, holiday) {
 }
 
 export function holidayFilmFor(template, holiday) {
+  if (holiday === 'wedding') return template?.weddingScene;
   if (holiday === 'christmas') return template?.christmasScene;
   const scene = newYearSceneFor(template, holiday);
   return scene?.video ? scene : undefined;
