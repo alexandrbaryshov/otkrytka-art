@@ -447,7 +447,12 @@ async function boot() {
     button.onclick = () => run(() => personalize(sample),button);
     const occasion = window.OTDUSHI_CONTENT.holidays.find(item => item.id === holiday);
     const player = await import('./player.js');
-    player.renderCard(target,{...sample,name:'Алёна',message:occasion[mode][0],signature:mode === 'team' ? 'Коллеги' : 'С любовью, Маша',wishes:[]},{open:false});
+    player.renderCard(target,{...sample,name:'Алёна',message:occasion[mode][0],signature:mode === 'team' ? 'Коллеги' : 'С любовью, Маша',wishes:[]},{open:false, demo:true});
+    target.addEventListener('click', event => {
+      if (!event.target.closest('button')) return;
+      target.classList.add('expanded');
+      target.firstElementChild.firstElementChild.scrollIntoView({block:'center'});
+    });
   } else {
     const listed = JSON.parse(find('catalog-summary').dataset.editions).map(([id,v])=>templateFor(id,v)).filter(Boolean);
     const previous = recall('otdushi:last-draft');

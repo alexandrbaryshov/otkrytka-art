@@ -368,15 +368,11 @@ async function checkFeaturedDrafts() {
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
     await paper.getByRole('button', {name:'Открыть открытку'}).click();
-    const skip = paper.getByRole('button', {name:'К поздравлению'});
-    const music = paper.getByRole('button', {name:'Выключить музыку'});
-    await expect(music).toBeVisible();
-    const before = await music.boundingBox();
-    await skip.click();
-    await expect(skip).toBeDisabled();
-    assert.equal((await music.boundingBox()).x, before.x);
-    await paper.getByRole('button', {name:'Смотреть снова'}).click();
-    await expect(skip).toBeEnabled();
+    await expect(paper.getByRole('button')).toHaveCount(1);
+    await expect(paper.locator('.new-year-message')).toBeVisible({timeout:30000});
+    await paper.getByRole('button', {name:'Включить заново'}).click();
+    await expect(paper.locator('.new-year-message')).toBeHidden();
+    await expect.poll(() => paper.locator('video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
     for (const [index,[theme,holiday]] of samples.entries()) {
       await page.goto('/');
       const cover = page.locator('#featured-cards button').nth(index + 2);

@@ -18,7 +18,7 @@ export function renderCard(target, card, options) {
   }
   const newYearScene = newYearSceneFor(theme, card.holiday);
   if (newYearScene) {
-    renderNewYearCard(target, card, newYearScene);
+    renderNewYearCard(target, card, newYearScene, options);
     return;
   }
   if (isPaperBirthday(theme, card.holiday)) {

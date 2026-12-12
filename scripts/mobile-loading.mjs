@@ -59,6 +59,7 @@ export async function checkMobileLoading(browser, base) {
     assert.equal(attempts,2);
     await page.unrouteAll();
 
+    await page.setViewportSize(mobile.viewport);
     const xml = await (await page.request.get('/sitemap.xml')).text();
     const examples = [...xml.matchAll(/<loc>([^<]+\/catalog\/[^<]+)<\/loc>/g)];
     assert.ok(examples.length);
@@ -88,6 +89,13 @@ export async function checkMobileLoading(browser, base) {
     await expect(page.locator('#featured-preview')).toBeVisible();
     await page.goBack();
     await expect(page.locator('#featured-preview')).toBeHidden();
+    await page.goto('/catalog/nutcracker?holiday=new-year');
+    const demo = page.locator('#demo-card');
+    await demo.getByRole('button', {name:'Открыть открытку'}).tap();
+    await expect(demo.getByRole('button')).toHaveCount(1);
+    await expect(demo.locator('video')).toBeInViewport({ratio:.99});
+    assert.equal((await demo.locator('video').boundingBox()).width, mobile.viewport.width);
+
     assert.deepEqual(errors,[]);
     console.log('No-script carousel, retries, '+examples.length+' examples at five sizes and home Back verified');
   } finally {

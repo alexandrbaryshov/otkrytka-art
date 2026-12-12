@@ -2,7 +2,7 @@ import { playLetterFilm } from './film.js';
 import { fillPostcardMessage } from './postcard-message.js';
 
 class OwlNewYear extends HTMLElement {
-  setup(card, scene, { beforeOpen, afterReveal, open = false } = {}) {
+  setup(card, scene, { beforeOpen, afterReveal, demo, open = false } = {}) {
     this.beforeOpen = beforeOpen;
     this.afterReveal = afterReveal;
     this.className = 'owl-new-year';
@@ -63,7 +63,7 @@ class OwlNewYear extends HTMLElement {
       clearTimeout(this.greetingTimer);
       this.message.hidden = false;
       play.disabled = false;
-      play.textContent = 'Смотреть снова';
+      play.textContent = demo ? 'Включить заново' : 'Смотреть снова';
       const moveFocus = document.activeElement === read || document.activeElement === play;
       read.disabled = true;
       if (moveFocus && this.message.hasChildNodes()) this.message.focus({preventScroll: true});
@@ -111,7 +111,8 @@ class OwlNewYear extends HTMLElement {
       if (this.closeFilm) this.closeFilm();
       else reveal();
     };
-    controls.append(play, read, sound);
+    controls.append(play);
+    if (!demo) controls.append(read, sound);
     stage.append(video, this.message);
     this.append(stage, controls);
     this.updateCard(card);

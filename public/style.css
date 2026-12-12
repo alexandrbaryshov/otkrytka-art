@@ -521,7 +521,7 @@ body[data-step="demo"] #journey { align-items: start; }
 .screen[data-screen="demo"] { padding-top: clamp(.6rem, 1.8vh, 1rem); }
 
 #demo-title { font-size: clamp(1rem, 5.8vw, 2.5rem); margin-block: 0 .35rem; }
-#demo-card { margin-block: .35rem 0; --stage: max(15rem, 100svh - 19.5rem); }
+#demo-card { margin-block: .35rem 0; --stage: max(15rem, 100svh - 16rem); }
 #theme-caption { font-size: clamp(.9rem, 4.3vw, 1.25rem); }
 
 .template--soviet-new-year .card-cover {
@@ -576,7 +576,14 @@ a.icon-button { text-decoration: none; }
 #demo-card > anime-birthday { width: min(100%, var(--stage) * .665); }
 #demo-card > handmade-birthday-film { width: min(100%, var(--stage) * .709); }
 #demo-card > :is(soviet-birthday, hero-birthday) { width: min(100%, var(--stage) * .75); }
-#demo-card .new-year-controls button:nth-child(2):is(:last-child, :has(+ [hidden])) { grid-column: 1 / -1; }
+#demo-card :is(.new-year-controls, .birthday-film-controls) { grid-template-columns: 1fr; margin-top: .4rem; }
+#demo-card .birthday-film-controls .primary { margin: 0; }
+#demo-card.expanded { --stage: 100dvh; width: 100%; }
+@media (max-width: 45rem) {
+  body[data-step="demo"] #journey { padding-inline: 0; }
+  #demo-card.expanded { width: 100vw; margin-inline: calc(50% - 50vw); }
+  #demo-card :is(.new-year-controls, .birthday-film-controls) { padding-inline: .5rem; }
+}
 @media (max-width: 45rem) {
   #demo-card .new-year-controls button { font-size: .9rem; padding: .44rem .25rem; min-height: 2.75rem; }
   .screen[data-screen="demo"] { padding-bottom: 1rem; }

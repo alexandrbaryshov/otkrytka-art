@@ -147,6 +147,10 @@ class SovietNewYear extends HTMLElement {
     this.canvas = this.querySelector('canvas');
     this.message = this.querySelector('article');
     [this.playButton, this.readButton] = this.querySelectorAll('button');
+    if (this.demo) {
+      this.playButton.textContent = 'Открыть открытку';
+      this.readButton.remove();
+    }
     this.playButton.onclick = () => this.play();
     this.readButton.onclick = () => this.finish();
     this.picture.decode().then(() => {
@@ -226,7 +230,7 @@ class SovietNewYear extends HTMLElement {
     this.stop();
     this.message.hidden = false;
     this.playButton.disabled = false;
-    this.playButton.textContent = 'Посмотреть ещё раз';
+    this.playButton.textContent = this.demo ? 'Включить заново' : 'Посмотреть ещё раз';
     this.readButton.hidden = true;
   }
 
@@ -244,13 +248,14 @@ class SovietNewYear extends HTMLElement {
 
 customElements.define('soviet-new-year', SovietNewYear);
 
-export function renderNewYearCard(target, card, scene) {
+export function renderNewYearCard(target, card, scene, options) {
   const current = target.firstElementChild;
   if (current instanceof SovietNewYear && current.card.id === card.id) {
     current.updateCard(card);
     return;
   }
   const postcard = document.createElement('soviet-new-year');
+  postcard.demo = options?.demo;
   postcard.setup(card, scene);
   target.replaceChildren(postcard);
 }

@@ -94,7 +94,7 @@ function cakeTitle(title) {
 }
 
 class BirthdayFilm extends HTMLElement {
-  setup(card, { beforeOpen, afterReveal, open = !beforeOpen } = {}) {
+  setup(card, { beforeOpen, afterReveal, demo, open = !beforeOpen } = {}) {
     this.scene = scenes[card.theme];
     const opening = this.scene.opening || birthdaySceneFor(templateFor(card.theme, card.templateVersion), card.holiday).coverImage;
     this.setAttribute('role', 'article');
@@ -131,7 +131,9 @@ class BirthdayFilm extends HTMLElement {
     this.skip = button('К поздравлению', 'secondary', () => this.skipFilm());
     this.sound = button('Включить музыку', 'secondary', () => this.toggleMusic());
     this.sound.hidden = true;
-    controls.append(this.play, this.skip, this.sound);
+    this.demo = demo;
+    controls.append(this.play);
+    if (!demo) controls.append(this.skip, this.sound);
     this.audio = new Audio();
     this.audio.preload = 'none';
     this.audio.src = this.scene.music;
@@ -141,7 +143,7 @@ class BirthdayFilm extends HTMLElement {
     this.audio.addEventListener('error', () => { this.sound.hidden = true; });
 
     this.append(stage, controls);
-    if (this.scene.title) this.setupDialog();
+    if (this.scene.title && !demo) this.setupDialog();
     this.updateCard(card);
     this.setPhase(open ? 'message' : 'cover');
   }
@@ -185,7 +187,7 @@ class BirthdayFilm extends HTMLElement {
     this.play.hidden = phase === 'playing' || phase === 'title' || (phase === 'message' && motion.matches);
     this.skip.hidden = phase !== 'playing' && phase !== 'title';
     this.play.textContent = phase === 'cover' ? 'Открыть открытку' :
-      this.played ? 'Смотреть снова' : 'Смотреть анимацию';
+      this.demo ? 'Включить заново' : this.played ? 'Смотреть снова' : 'Смотреть анимацию';
   }
 
   async open() {
