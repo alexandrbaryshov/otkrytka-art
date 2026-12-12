@@ -15,7 +15,7 @@ import { admin,getCookie,cookieOptions } from './admin.mjs';
 import { support,initSupport } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { holidays, offers, digest,token,read,authorize,fail } from './domain.mjs';
-import { birthdaySceneFor, fitsHoliday, holidayFilmFor, templateFor, upcomingHolidays } from '../public/templates.js';
+import { birthdaySceneFor, fitsHoliday, holidayFilmFor, newYearSceneFor, templateFor, upcomingHolidays } from '../public/templates.js';
 import { renderSearchPage, robots, sitemap } from './seo.mjs';
 import { renderGallery } from './gallery.mjs';
 
@@ -42,7 +42,7 @@ app.use((req,res,next)=>{
   let secret=getCookie(req,'ot_author');
   if(!/^[a-zA-Z0-9_-]{32}$/.test(secret)){
     secret=token();
-    if(req.path==='/' || req.path.startsWith('/catalog') || (req.method==='POST' && (req.path==='/api/drafts' || req.path.endsWith('/restore'))))
+    if(req.path==='/' || req.path.startsWith('/catalog') || (req.method==='POST' && (req.path==='/api/drafts' || /^\/api\/gift\/[\w-]+\/open$/.test(req.path) || req.path.endsWith('/restore'))))
       res.cookie('ot_author',secret,{...cookieOptions,maxAge:400*86400000});
   }
   req.owner=digest(secret);next();
@@ -122,7 +122,7 @@ app.get('/gift/:id',async(req,res)=>{
   if(row.refunded_at || new Date(row.expires_at)<=new Date()) return res.status(410).sendFile(page('expired.html'));
   const card=row.publication;
   const template=templateFor(card?.theme,card?.templateVersion);
-  if (template && (birthdaySceneFor(template, card.holiday) || holidayFilmFor(template, card.holiday))) {
+  if (template && (birthdaySceneFor(template, card.holiday) || holidayFilmFor(template, card.holiday) || newYearSceneFor(template, card.holiday))) {
     const html=await readFile(page('service.html'),'utf8');
     return res.type('html').send(html.replace('id="service"',`id="service" data-gift-theme="${template.id}" data-gift-edition="${template.version}" data-gift-holiday="${card.holiday}"`));
   }

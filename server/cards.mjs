@@ -1,4 +1,5 @@
-import { enqueueMail, mailEnabled } from './mail.mjs';
+import { availableOffer, checkoutPrice, handlePromoConflict, issueThanks, rememberRecipient } from './promos.mjs';
+import { enqueueMail, mailEnabled, queueThanks } from './mail.mjs';
 import { fitsHoliday, templateFor, upcomingHolidays } from '../public/templates.js';
 import { chooseEdition } from './catalog.mjs';
 import express from 'express';
@@ -50,7 +51,8 @@ api.post('/drafts',async(req,res)=>{
 api.get('/drafts/:id',async(req,res)=>{
   const row=await read('id',req.params.id); await authorize(row,req);
   if(row.refunded_at || (row.gift && !active(row))) fail(410,'Доступ завершён.');
-  res.json(draftView(row));
+  const offer = !row.status && row.owner === req.owner ? await availableOffer(db,req.owner) : null;
+  res.json({...draftView(row),offer});
 });
 function editable(req,row) {
   version(row,req.body.version);
@@ -142,15 +144,13 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
     const email=field(req.body.email,254,true).toLowerCase();
     if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) fail(400,'Проверьте адрес электронной почты.');
     if(!row.card.name || (row.card.mode==='personal' && (!row.card.message || !row.card.signature))) fail(400,'Заполните имя, пожелание и подпись.');
-    let amount = offers[row.card.mode]*100;
     const promo = field(req.body.promo ?? '',32).toUpperCase();
-    if (promo) {
-      const redeemed = await tx.query('UPDATE card_ideas SET used=true,code=NULL WHERE code=$1 AND expires_at>now() RETURNING draft',[promo]);
-      if (!redeemed.rows.length) fail(400,'Промокод недействителен. Проверьте код и срок его действия.');
-      amount = Math.round(amount*0.8);
-    }
+    const {amount,code} = await checkoutPrice(tx,row,req.owner,email,promo);
     Object.assign(row,{email,amount,payment_mode:paymentMode});
-    await tx.query("UPDATE drafts SET payment_mode=$5,last_activity=now(),status='pending',email=$2,approved=$3,amount=$4,version=version+1 WHERE id=$1",[row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),amount,paymentMode]);
+    await tx.query(`UPDATE drafts SET payment_mode=$5,last_activity=now(),status='pending',email=$2,
+      approved=$3,amount=$4,buyer_hash=$6,promo_code=$7,version=version+1 WHERE id=$1`,
+      [row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),amount,paymentMode,digest(email),code ?? null])
+      .catch(handlePromoConflict);
     await event(tx,'checkout',row.id);
   }
   return {orderUrl:'/orders/'+row.id,url:await paymentUrl(tx,row)};
@@ -207,6 +207,7 @@ api.post('/orders/:id/edit',async(req,res)=>res.json(await withOwner(req,async(t
 api.post('/gift/:id/open',async(req,res)=>res.json(await transaction(async tx=>{
   const row=await readRow(tx,'gift',req.params.id,true);requireActive(row);
   if(!row.opened_at) await tx.query('UPDATE drafts SET last_activity=now(),opened_at=now() WHERE id=$1',[row.id]);
+  await rememberRecipient(tx,row,req.owner);
   await event(tx,'open',row.id);
   return {card:viewCard(row,row.publication,'gift'),expiresAt:row.expires_at};
 })));
@@ -216,12 +217,9 @@ api.post('/gift/:id/thanks',async(req,res)=>res.json(await transaction(async tx=
   const result=await tx.query(`INSERT INTO replies(token,draft,key,template,message) VALUES($1,$2,$3,$4,$5)
     ON CONFLICT(draft,key) DO UPDATE SET key=excluded.key RETURNING token`,[token(),row.id,key,template,message]);
   const url='/thanks/'+result.rows[0].token;
-  if (mailEnabled) {
-    const subject='Вас поблагодарил '+row.publication.name.replace(/[\r\n]+/g,' ');
-    await enqueueMail(tx,row.id,'thanks-'+digest(result.rows[0].token),row.email,subject,
-      subject+'\n\nПрочитать ответ: '+new URL(url,process.env.PUBLIC_ORIGIN).href);
-  }
-  return {url, mailQueued:mailEnabled};
+  if (mailEnabled) await queueThanks(tx,row,url,digest(result.rows[0].token));
+  const offer = await issueThanks(tx,row,req.owner);
+  return {url,mailQueued:mailEnabled,offer};
 })));
 api.get('/thanks/:id',async(req,res)=>{
   const result=await query('SELECT template,message FROM replies JOIN drafts ON drafts.id=replies.draft WHERE token=$1 AND expires_at>now() AND refunded_at IS NULL',[req.params.id]);

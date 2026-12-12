@@ -260,7 +260,9 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await guest.emulateMedia({reducedMotion: 'reduce'});
     }
     await guest.reload();
-    await guest.getByRole('button', {name: 'Сразу прочитать'}).click();
+    await guest.emulateMedia({reducedMotion:'reduce'});
+    await expect(guest.getByRole('button')).toHaveCount(1);
+    await guest.getByRole('button', {name: 'Открыть открытку'}).click();
     await expect(guest.getByRole('heading', {name: 'Варя'})).toBeVisible();
     if (team) {
       const stage = guest.locator('soviet-birthday .birthday-film-stage');
@@ -273,14 +275,47 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await inspect(guest, 'gift');
     await expect(guest.getByRole('link', {name: /PDF/})).toHaveCount(0);
-    await guest.getByRole('button', {name: 'Поблагодарить'}).click();
+    const replyButton = guest.getByRole('button', {name: 'Поблагодарить'});
+    await expect(replyButton).toBeHidden();
+    await expect(replyButton).toBeVisible({timeout:6000});
+    await expect(guest.getByRole('button')).toHaveCount(2);
+    await expect(guest.getByRole('button',{name:/Воспроизвести заново/})).toBeInViewport({ratio:1});
+    await guest.mouse.click(15,100);
+    await expect(replyButton).toBeHidden();
+    await guest.mouse.click(15,100);
+    await replyButton.click();
     await guest.getByLabel(/Своя фраза/).fill('Я улыбаюсь весь день!');
-    await guest.getByRole('button', {name: 'Отправить спасибо'}).click();
+    const sendThanks = guest.getByRole('button', {name: 'Отправить спасибо'});
+    const sendBox = await sendThanks.boundingBox();
+    const formBox = await guest.locator('.gift-response form').boundingBox();
+    assert.ok(Math.abs(sendBox.x + sendBox.width/2 - formBox.x - formBox.width/2) < 1, 'Thank-you button centered');
+    await sendThanks.click();
     await expect(guest.getByRole('heading', {name: 'Ваша благодарность отправлена'})).toBeVisible();
+    await expect(guest.getByText('Промокод «Спасибо»')).toBeVisible();
+    if (!team && viewport.width > 768) {
+      await guest.getByRole('link',{name:'Выбрать открытку'}).click();
+      await guest.locator('#holiday-new-year').click();
+      await guest.locator('[data-action="holiday-next"]').click();
+      await guest.locator('#theme-next').click();
+      await guest.locator('#demo-personalize').click();
+      await guest.locator('#recipient-name').fill('Катя');
+      await guest.locator('#greeting-text').fill('Пусть сбудется мечта!');
+      await guest.locator('#signature').fill('Варя');
+      await guest.locator('#card-form [type="submit"]').click();
+      await guest.locator('#preview-checkout').click();
+      await expect(guest.locator('#idea-promo')).toHaveValue('Спасибо');
+      await expect(guest.locator('#payment-price')).toHaveText('84,15 ₽');
+      await guest.locator('#buyer-email').fill('newbuyer@example.invalid');
+      await guest.locator('#pay-button').click();
+      await guest.waitForURL('**/test-bank/*');
+      await expect(guest.locator('#summary')).toContainText('84.15');
+    }
     await author.reload();
     await expect(author.getByText('Я улыбаюсь весь день!', {exact: true})).toBeVisible();
     await author.getByRole('link', {name: 'Открыть благодарность'}).click();
     await expect(author.getByRole('heading', {name: 'Вам ответили'})).toBeVisible();
+    await expect(author.getByRole('link',{name:'Создать свою открытку'})).toHaveAttribute('href','/');
+    await expect(author.getByText('Промокод «Спасибо»')).toHaveCount(0);
     assert.deepEqual(errors, []);
     console.log(viewport.width + ' × ' + viewport.height + ': ' + design + ' published, reply delivered');
   } finally {

@@ -137,7 +137,8 @@
           <div class="payment-summary"><span id="payment-type"></span><strong id="payment-price"></strong></div>
           <p class="screen-note" id="checkout-info"></p>
           <label for="idea-promo">Промокод на скидку (если есть)</label>
-          <input id="idea-promo" maxlength="32" spellcheck="false">
+          <input id="idea-promo" maxlength="32" spellcheck="false" aria-describedby="promo-note">
+          <p id="promo-note" class="screen-note" aria-live="polite" hidden></p>
           <label for="buyer-email">Ваша почта для ответа получателя</label>
           <input type="email" id="buyer-email" required autocomplete="email" maxlength="254" placeholder="name@example.ru">
           <p class="screen-note">Оплачивая заказ, вы принимаете <a href="/oferta.html" target="_blank" rel="noopener">условия публичной оферты</a>.</p><button class="primary" id="pay-button" type="submit">Перейти к оплате</button>

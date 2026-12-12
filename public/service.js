@@ -1,5 +1,5 @@
 import { renderCard } from './player.js';
-import { isPaperBirthday, templateFor } from './templates.js';
+import { birthdayMusic, birthdaySceneFor, holidayFilmFor, isPaperBirthday, newYearSceneFor, templateFor } from './templates.js';
 
 const main = document.querySelector('#service');
 const notice = document.querySelector('#notice');
@@ -293,78 +293,110 @@ function loadError(error) {
 }
 
 function gift() {
-  const giftTheme = main.dataset.giftTheme;
-  const giftEdition = Number(main.dataset.giftEdition);
-  const giftHoliday = main.dataset.giftHoliday;
-  const title = heading('Ваша открытка');
-  const cardNode = element('div');
+  const {giftTheme, giftEdition, giftHoliday} = main.dataset;
+  const template = giftEdition && templateFor(giftTheme, Number(giftEdition));
+  const film = holidayFilmFor(template, giftHoliday);
+  const birthday = birthdaySceneFor(template, giftHoliday);
+  const scene = film || birthday || newYearSceneFor(template, giftHoliday);
   const stack = element('div', '', 'service-stack service-stack--gift');
-  stack.append(title, cardNode);
-  let giftRequest;
-  let hasGiftActions = false;
-  let skip;
+  const stage = element('div', '', 'gift-stage');
+  const title = heading('Ваша открытка');
+  title.className = 'service-gift-label';
+  const cover = element('img', '', 'gift-cover');
+  cover.alt = scene?.caption || 'Для вас открытка';
+  cover.src = scene?.coverImage || '/assets/shared/envelope.webp';
+  const opener = action('Открыть открытку', open, 'gift-open');
+  const target = element('div', '', 'gift-card');
+  target.id = 'gift-card';
+  target.tabIndex = -1;
+  const menu = element('div', '', 'preview-actions');
+  const reply = action('Поблагодарить', respond, 'gift-reply');
+  const replay = action('↻ Воспроизвести заново', () => play(), 'preview-repeat');
+  const response = element('div', '', 'gift-response');
+  const thanks = element('section');
+  const back = action('Вернуться к открытке', () => {
+    response.hidden = true;
+    stage.hidden = false;
+    reply.focus();
+  }, 'text-button');
+  menu.append(reply, replay);
+  response.append(thanks, back);
+  menu.hidden = response.hidden = target.hidden = true;
+  const backdrop = cover.cloneNode();
+  backdrop.className = 'gift-backdrop';
+  backdrop.alt = '';
+  stage.append(backdrop, cover, opener, target, menu);
+  stack.append(title, stage, response);
+  show(stack, 'Ваша открытка');
 
-  function loadGift() {
-    giftRequest ??= api(base + '/open', {}).catch(error => {
-      giftRequest = null;
+  let card;
+  let timer;
+  let ready = false;
+  function toggle(visible) {
+    stage.classList.toggle('finished', visible);
+    menu.hidden = !visible;
+    (visible ? reply : target).focus({preventScroll:true});
+  }
+  function play(media) {
+    ready = false;
+    clearTimeout(timer);
+    target.hidden = false;
+    target.scrollTop = 0;
+    toggle(false);
+    renderCard(target, card, {
+      demo:true, open:false, playOnMount:true, media,
+      afterReveal() {
+        timer = setTimeout(() => {
+          ready = true;
+          toggle(true);
+        }, 4500);
+      },
+    });
+  }
+  async function open() {
+    // Prepare the sound in the user gesture, before awaiting the private message.
+    const music = film?.music || (birthday && !isPaperBirthday(template, giftHoliday) && birthdayMusic[giftTheme]);
+    let media;
+    if (!reduced.matches && (music || film?.video)) {
+      media = document.createElement(music ? 'audio' : 'video');
+      media.playsInline = true;
+      media.src = music || film.video;
+      media.play().catch(() => {});
+      media.pause();
+    }
+    try {
+      const gift = await api(base + '/open', {});
+      card = gift.card;
+      notice.textContent = '';
+      play(media);
+      backdrop.remove();
+      cover.remove();
+      opener.remove();
+    } catch (error) {
       if ([404, 410].includes(error.status)) loadError(error);
       else say(error.message, true);
-      return null;
-    });
-    return giftRequest;
-  }
-
-  function showGiftActions({card, expiresAt}) {
-    if (hasGiftActions) return;
-    hasGiftActions = true;
-    notice.textContent = '';
-    skip?.remove();
-    const thanks = element('section', '', 'service-block');
-    thanks.hidden = true;
-    const reply = action('Поблагодарить', () => {
-      thanks.hidden = false;
-      renderReply(thanks, card.mode);
-      reply.hidden = true;
-      moveFocus(thanks.querySelector('h2'));
-      thanks.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
-    });
-    stack.append(actions(reply), thanks);
-    if (expiresAt) stack.append(element('p', 'Доступна до ' + prettyDate(expiresAt), 'service-meta'));
-  }
-
-  async function open(animate) {
-    const gift = await loadGift();
-    if (!gift) return;
-    renderCard(cardNode, gift.card, {open: true});
-    showGiftActions(gift);
-    if (animate && !reduced.matches) stack.classList.add('service-reveal');
-    if (!giftEdition) show(stack, 'Ваша открытка');
-    moveFocus((giftEdition && cardNode.querySelector('.postcard-name')) || title.querySelector('h1'));
-  }
-
-  if (giftEdition) {
-    const hasPaperGiftBox = isPaperBirthday(templateFor(giftTheme, giftEdition), giftHoliday);
-    title.className = 'service-gift-label';
-    if (hasPaperGiftBox) stack.classList.add('service-stack--paper-gift');
-    renderCard(cardNode, { theme: giftTheme, holiday: giftHoliday, templateVersion: giftEdition }, {
-      async beforeOpen() {
-        const gift = await loadGift();
-        if (gift && !hasPaperGiftBox) skip?.remove();
-        return gift?.card;
-      },
-      afterReveal: () => giftRequest.then(gift => showGiftActions(gift)),
-    });
-    if (giftHoliday === 'birthday') {
-      skip = actions(action('Сразу прочитать', () => open(false), 'text-button'));
-      stack.append(skip);
     }
-    show(stack, 'Ваша открытка');
-    return;
   }
-
-  messagePage('Для вас открытка', 'Внутри — слова, которые написали специально для вас.',
-    actions(action('Открыть открытку', () => open(true)), action('Сразу прочитать', () => open(false), 'text-button')));
+  function respond() {
+    if (!thanks.hasChildNodes()) renderReply(thanks, card.mode);
+    stage.hidden = true;
+    response.hidden = false;
+    moveFocus(thanks.querySelector('h2'));
+  }
+  stage.onclick = event => {
+    if (ready && !event.target.closest('button')) toggle(menu.hidden);
+  };
+  target.onkeydown = event => {
+    if (ready && ['Enter',' '].includes(event.key)) {
+      event.preventDefault();
+      toggle(true);
+    }
+  };
+  stage.addEventListener('keydown', event => {
+    if (ready && event.key === 'Escape') toggle(menu.hidden);
+  });
 }
+
 
 function thankNote(template, message) {
   const note = element('div', '', 'thanks-note');
@@ -403,7 +435,22 @@ function renderReply(container, mode) {
     const done = element('h2', 'Ваша благодарность отправлена');
     container.replaceChildren(done, element('p', mode === 'team' ? 'Организатор увидит её в разделе «Ответы». Можно поделиться и в общем чате.' : 'Автор увидит её в разделе «Ответы».'));
     if (response.mailQueued) container.append(element('p','Уведомление для автора открытки принято к отправке по почте.'));
-    if (response.url) container.append(shareActions(response.url, 'Поделиться спасибо в чате'));
+    const next = element('div','','thanks-next');
+    next.append(element('h3','А кого хотите порадовать вы?'));
+    if (response.offer) {
+      const {code,percent,expiresAt,byEmail} = response.offer;
+      next.append(element('p', 'Дарим вам скидку ' + percent + '% на первую открытку.'),
+        element('strong', 'Промокод «' + code + '»'),
+        element('p', 'Код подставится сам при оформлении в этом браузере. Действует до ' +
+          prettyDate(expiresAt).replace(/\.$/,'') + '.' + (byEmail ? ' Укажите почту, на которую пришёл подарок.' : ''), 'service-meta'));
+    }
+    next.append(makeLink('Выбрать открытку','/?mode=personal&view=holiday','primary'));
+    container.append(next);
+    if (response.url) {
+      const sharing = shareActions(response.url, 'Поделиться спасибо в чате');
+      sharing.querySelector('.primary')?.classList.replace('primary','secondary');
+      container.append(sharing);
+    }
     moveFocus(done);
   });
   container.replaceChildren(title, form);
@@ -411,7 +458,7 @@ function renderReply(container, mode) {
 
 async function thanksPage() {
   const answer = await api(base);
-  messagePage('Вам ответили', '', thankNote(answer.template, answer.message), makeLink('Создать свою открытку', '/', 'text-button'));
+  messagePage('Вам ответили', '', thankNote(answer.template, answer.message), makeLink('Создать свою открытку', '/', 'primary'));
 }
 
 async function join() {

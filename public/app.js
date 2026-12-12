@@ -67,7 +67,23 @@ let reviewedVersion = null;
 const config = { payments: shell.dataset.payments || "disabled" };
 
 const draftId = location.pathname.match(/^\/create\/([^/]+)\/?$/)?.[1];
-const price = () => offers[draft.mode] + " ₽";
+let recipientOffer;
+function withOffer() {
+  return recipientOffer && find('idea-promo').value.trim().toUpperCase() === recipientOffer.code.toUpperCase();
+}
+function price() {
+  const full = offers[draft.mode];
+  if (!withOffer()) return full + " ₽";
+  return (Math.round(full * (100 - recipientOffer.percent)) / 100).toLocaleString('ru-RU',{minimumFractionDigits:2}) + ' ₽';
+}
+function updateCheckoutPrice() {
+  find('payment-price').textContent = price();
+  const note = find('promo-note');
+  note.hidden = !withOffer();
+  note.textContent = note.hidden ? '' : 'Скидка ' + recipientOffer.percent + '% на первую открытку. ' +
+    (recipientOffer.byEmail ? 'Укажите почту, на которую пришёл подарок.' : 'Проверим право на скидку по почте перед переходом к оплате.');
+}
+find('idea-promo').addEventListener('input', updateCheckoutPrice);
 const hasTestBilling = () => ["test","robokassa-test"].includes(config.payments);
 function recall(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -190,7 +206,7 @@ function showEditorStep(step, push = false) {
     if (step === "payment") {
 
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
-      find("payment-price").textContent = price();
+      updateCheckoutPrice();
       find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";
       find("pay-button").textContent = hasTestBilling() ? "Открыть тестовый банк" : "Перейти в банк";
     }
@@ -382,6 +398,8 @@ async function boot() {
   if (draftId) {
     const [data,player] = await Promise.all([api(draftPath(draftId)),import('./player.js')]);
     draft = data;
+    recipientOffer = data.offer;
+    if (recipientOffer) find('idea-promo').value = recipientOffer.code;
     renderCard = player.renderCard;
     if (draft.orderUrl) {
       const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';

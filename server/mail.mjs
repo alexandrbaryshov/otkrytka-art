@@ -23,6 +23,19 @@ export function enqueueMail(tx,draft,purpose,recipient,subject,body) {
     VALUES ($1,$2,$3,$4,$5) ON CONFLICT(draft,purpose) DO NOTHING`,[draft,purpose,recipient,subject,body]);
 }
 
+export function queueThanks(tx, row, url, replyKey) {
+  const name = row.publication.name.replace(/[\r\n]+/g,' ');
+  const subject = 'Вас поблагодарили за открытку · Открытка art';
+  const message = [
+    'Здравствуйте!',
+    'Для вас пришёл ответ на открытку. Получатель — ' + name + '.',
+    'Прочитать благодарность на сайте:\n' + new URL(url, process.env.PUBLIC_ORIGIN).href,
+    'Ссылка доступна, пока действует открытка. По ней можно прочитать личный ответ.',
+    'С теплом,\nОткрытка art',
+  ].join('\n\n');
+  return enqueueMail(tx,row.id,'thanks-'+replyKey,row.email,subject,message);
+}
+
 export async function deliverNextMail() {
   if (!transport) return;
   await transaction(async tx => {

@@ -570,12 +570,12 @@ a.icon-button { text-decoration: none; }
 
 /* Keep the action and the full frame together on short phones. */
 @media (min-width: 45.01rem) { #demo-card { --stage: max(17rem, 100svh - 21rem); } }
-#demo-card > :is(owl-new-year, funny-birthday) { width: min(100%, var(--stage) * .5625); }
-#demo-card > .christmas-watercolor:not(.christmas-vertical) { width: min(100%, var(--stage) * .713); }
-#demo-card > soviet-new-year { width: min(100%, var(--stage) * .614); }
-#demo-card > anime-birthday { width: min(100%, var(--stage) * .665); }
-#demo-card > handmade-birthday-film { width: min(100%, var(--stage) * .709); }
-#demo-card > :is(soviet-birthday, hero-birthday) { width: min(100%, var(--stage) * .75); }
+:is(#demo-card, #gift-card) > :is(owl-new-year, funny-birthday) { width: min(100%, var(--stage) * .5625); }
+:is(#demo-card, #gift-card) > .christmas-watercolor:not(.christmas-vertical) { width: min(100%, var(--stage) * .713); }
+:is(#demo-card, #gift-card) > soviet-new-year { width: min(100%, var(--stage) * .614); }
+:is(#demo-card, #gift-card) > anime-birthday { width: min(100%, var(--stage) * .665); }
+:is(#demo-card, #gift-card) > handmade-birthday-film { width: min(100%, var(--stage) * .709); }
+:is(#demo-card, #gift-card) > :is(soviet-birthday, hero-birthday) { width: min(100%, var(--stage) * .75); }
 #demo-card :is(.new-year-controls, .birthday-film-controls) { grid-template-columns: 1fr; margin-top: .4rem; }
 #demo-card .birthday-film-controls .primary { margin: 0; }
 #demo-card.expanded { --stage: 100dvh; width: 100%; }
