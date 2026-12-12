@@ -588,3 +588,38 @@ a.icon-button { text-decoration: none; }
   #demo-card .new-year-controls button { font-size: .9rem; padding: .44rem .25rem; min-height: 2.75rem; }
   .screen[data-screen="demo"] { padding-bottom: 1rem; }
 }
+
+html:has(#catalog-preview[open]) { overflow: hidden; }
+#catalog-preview {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: #0b1420;
+  color: white;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#catalog-preview[open] { display: grid; place-items: center; }
+#catalog-preview #demo-title { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+#catalog-preview #demo-card { margin: 0; width: 100%; transition: filter .35s; }
+#catalog-preview :is(.new-year-controls, .birthday-film-controls, .handmade-music) { display: none; }
+#catalog-preview.finished #demo-card { filter: blur(5px) brightness(.62); }
+#catalog-preview .preview-back {
+  position: absolute;
+  z-index: 2;
+  left: max(.75rem, env(safe-area-inset-left));
+  top: max(.75rem, env(safe-area-inset-top));
+  padding: .55rem .9rem;
+  min-height: 44px;
+  color: white;
+  background: #081924aa;
+  border: 1px solid #ffffff70;
+  border-radius: 2rem;
+}
+#catalog-preview .demo-poster { height: 100dvh; object-fit: contain; }

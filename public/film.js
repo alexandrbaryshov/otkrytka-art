@@ -40,7 +40,8 @@ export function playLetterFilm(surface, video, source, finished) {
   video.addEventListener("error", close, { signal });
   motion.addEventListener("change", () => { if (motion.matches) close(); }, {signal});
   document.addEventListener("visibilitychange", () => { if (document.hidden) close(); }, {signal});
-  video.src = source;
+  if (video.getAttribute("src") !== source) video.src = source;
+  else video.currentTime = 0;
   video.play().catch(close);
   frame = requestAnimationFrame(update);
   return close;

@@ -55,7 +55,7 @@ export async function checkMobileJourney(browser, base) {
     await christmasCarousel();
     await page.goForward();
     await screen('demo');
-    await tap('#demo-back');
+    await tap('.preview-back');
     await christmasCarousel();
     await page.goBack();
     await christmasWheel();
@@ -120,7 +120,7 @@ export async function checkMobileJourney(browser, base) {
     await expect(current.locator('img')).toHaveAttribute('src', /\/new-year\/anime\//);
     await tap('#theme-next');
     await expect(page.locator('#demo-card')).toHaveAttribute('data-greeting', 'new-year-anime');
-    await tap('#demo-back');
+    await tap('.preview-back');
     await expect(current.locator('img')).toHaveAttribute('src', /\/new-year\/anime\//);
     await tap('#theme-next');
     await tap('#demo-personalize');

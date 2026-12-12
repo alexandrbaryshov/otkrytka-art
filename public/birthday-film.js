@@ -1,6 +1,6 @@
 import { playLetterFilm } from './film.js';
 import { fillPostcardMessage } from './postcard-message.js';
-import { birthdaySceneFor, templateFor } from './templates.js';
+import { birthdayMusic, birthdaySceneFor, templateFor } from './templates.js';
 
 const scenes = {
   anime: {
@@ -8,7 +8,7 @@ const scenes = {
     opening: '/assets/cards/birthday/anime/anime-birthday-opening.webp',
     ending: '/assets/cards/birthday/anime/anime-birthday-ending.webp',
     video: '/assets/cards/birthday/anime/anime-birthday.mp4',
-    music: '/assets/cards/birthday/anime/anime-birthday-music.m4a',
+    music: birthdayMusic.anime,
     endingDescription: 'с днем рождения',
   },
   soviet: {
@@ -16,7 +16,7 @@ const scenes = {
     opening: '/assets/cards/birthday/soviet/soviet-birthday-opening.webp',
     ending: '/assets/cards/birthday/soviet/soviet-birthday-ending.webp',
     video: '/assets/cards/birthday/soviet/soviet-birthday.mp4',
-    music: '/assets/cards/birthday/soviet/soviet-birthday-music.mp3',
+    music: birthdayMusic.soviet,
     endingDescription: 'Полевые цветы заполняют открытку',
   },
   handmade: {
@@ -24,7 +24,7 @@ const scenes = {
     opening: '/assets/cards/birthday/paper/paper-birthday-opening.webp',
     ending: '/assets/cards/birthday/paper/paper-birthday-cake.webp',
     video: '/assets/cards/birthday/paper/paper-birthday.mp4',
-    music: '/assets/cards/birthday/paper/paper-birthday-music.m4a',
+    music: birthdayMusic.handmade,
     endingDescription: 'Торт с посыпкой, вид сверху',
     title: 'С днем рождения!',
     duration: 20_000,
@@ -34,7 +34,7 @@ const scenes = {
     opening: '/assets/cards/birthday/gatsby/gatsby-birthday-cover.webp',
     ending: '/assets/cards/birthday/gatsby/gatsby-birthday-ending.webp',
     video: '/assets/cards/birthday/gatsby/gatsby-birthday.mp4',
-    music: '/assets/cards/birthday/gatsby/gatsby-birthday-music.m4a',
+    music: birthdayMusic.hero,
     endingDescription: 'Тост Гэтсби и золотая надпись «С днем рождения!»',
     stopMusicOnReveal: true,
   },
@@ -42,7 +42,7 @@ const scenes = {
     label: 'В стиле шуточной открытки',
     ending: '/assets/cards/birthday/funny/funny-birthday-ending.webp',
     video: '/assets/cards/birthday/funny/funny-birthday.mp4',
-    music: '/assets/cards/birthday/funny/funny-birthday-music.m4a',
+    music: birthdayMusic.funny,
     endingDescription: 'Диско-шар и надпись «С днем рождения»',
     stopMusicOnReveal: true,
   },
@@ -94,7 +94,7 @@ function cakeTitle(title) {
 }
 
 class BirthdayFilm extends HTMLElement {
-  setup(card, { beforeOpen, afterReveal, demo, open = !beforeOpen } = {}) {
+  setup(card, { beforeOpen, afterReveal, demo, media, open = !beforeOpen } = {}) {
     this.scene = scenes[card.theme];
     const opening = this.scene.opening || birthdaySceneFor(templateFor(card.theme, card.templateVersion), card.holiday).coverImage;
     this.setAttribute('role', 'article');
@@ -134,9 +134,9 @@ class BirthdayFilm extends HTMLElement {
     this.demo = demo;
     controls.append(this.play);
     if (!demo) controls.append(this.skip, this.sound);
-    this.audio = new Audio();
+    this.audio = media || new Audio();
     this.audio.preload = 'none';
-    this.audio.src = this.scene.music;
+    if (!media) this.audio.src = this.scene.music;
     this.audio.addEventListener('playing', () => this.updateMusic());
     this.audio.addEventListener('pause', () => this.updateMusic());
     this.audio.addEventListener('ended', () => { this.sound.hidden = true; });

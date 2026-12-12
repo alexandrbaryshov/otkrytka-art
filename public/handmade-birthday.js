@@ -279,4 +279,5 @@ export function renderBirthdayCard(target, card, options) {
   const scene = document.createElement('birthday-postcard');
   scene.setup(card, options || {});
   target.replaceChildren(scene);
+  if (options?.playOnMount) scene.opener.click();
 }

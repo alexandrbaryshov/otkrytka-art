@@ -2,7 +2,7 @@ import { playLetterFilm } from './film.js';
 import { fillPostcardMessage } from './postcard-message.js';
 
 class OwlNewYear extends HTMLElement {
-  setup(card, scene, { beforeOpen, afterReveal, demo, open = false } = {}) {
+  setup(card, scene, { beforeOpen, afterReveal, demo, media, open = false } = {}) {
     this.beforeOpen = beforeOpen;
     this.afterReveal = afterReveal;
     this.className = 'owl-new-year';
@@ -22,13 +22,13 @@ class OwlNewYear extends HTMLElement {
     this.setAttribute('role', 'article');
     this.setAttribute('aria-label', scene.label);
 
-    const video = document.createElement('video');
+    const video = !scene.music && media ? media : document.createElement('video');
     video.poster = scene.coverImage;
     video.playsInline = true;
     video.preload = 'none';
-    video.muted = gatsby;
+    video.muted = gatsby || Boolean(demo && scene.music);
     video.setAttribute('aria-label', scene.label);
-    this.audio = scene.music ? new Audio(scene.music) : video;
+    this.audio = media || (scene.music ? new Audio(scene.music) : video);
     this.audio.preload = 'none';
 
     const stage = document.createElement('div');

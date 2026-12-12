@@ -2,7 +2,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { occasions } from '../public/occasions.js';
 import { position } from '../public/picker-layout.js';
-import { availableHolidays, birthdaySceneFor, catalog, editionsFor, featured, fitsHoliday, isPaperBirthday,
+import { availableHolidays, birthdayMusic, birthdaySceneFor, holidayFilmFor, catalog, editionsFor, featured, fitsHoliday, isPaperBirthday,
   newYearSceneFor, styleName, templateFor } from '../public/templates.js';
 
 // A small inline copy stays visible even if a full-size cover stalls or fails.
@@ -82,6 +82,9 @@ function art(theme, holiday) {
 
 function card(theme, holiday, index, p, open, previous) {
   const {cover,paper,variant} = art(theme,holiday);
+  const film = holidayFilmFor(theme, holiday);
+  const music = film?.music || (holiday === 'birthday' && !paper && birthdayMusic[theme.id]);
+  const media = music ? ' data-music="'+music+'"' : film ? ' data-video="'+film.video+'"' : '';
   const current = !p.offset;
   const image = cover.coverImage;
   const near = Math.abs(p.offset) <= 1;
@@ -94,7 +97,7 @@ function card(theme, holiday, index, p, open, previous) {
   if (paper) artwork = `<span class="birthday-cover-art">${artwork}<span class="birthday-cover-box"></span></span>`;
   const placeholder = image && near ? `;--cover-background:url('${small}')` : '';
   return `<button type="button" class="${classes.join(' ')}" data-theme-index="${index}" data-id="${theme.id}"
-    data-open="${open}" data-back="${previous}" aria-label="${escape(cover.caption)}" aria-pressed="${current}"
+    data-edition="${theme.version}"${media} data-open="${open}" data-back="${previous}" aria-label="${escape(cover.caption)}" aria-pressed="${current}"
     tabindex="${current?0:-1}" style="${layout(p)}${placeholder}">
     <span class="card-cover" aria-hidden="true">${artwork}${cover.preview?'<b>'+escape(cover.preview)+'</b>':''}</span></button>`;
 }

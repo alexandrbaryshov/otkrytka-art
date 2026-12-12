@@ -176,6 +176,69 @@ function picker(track, vertical) {
     if (!vertical && event.target !== track) items[current].focus({preventScroll:true});
   });
   select(current,false);
+  if (!vertical) {
+    let dialog;
+    function closePreview() {
+      if (!dialog) return;
+      dialog.close();
+      dialog.remove();
+      dialog = null;
+      action.focus({preventScroll:true});
+    }
+    async function syncPreview(media) {
+      if (!history.state?.preview) return closePreview();
+      if (dialog) return;
+      const item = items[current];
+      const view = dialog = document.createElement('dialog');
+      view.id = 'catalog-preview';
+      view.dataset.screen = 'demo';
+      view.setAttribute('aria-labelledby','demo-title');
+      view.innerHTML = `
+        <h1 id="demo-title"></h1>
+        <button type="button" class="preview-back" aria-label="Назад">← Назад</button>
+        <div id="demo-card" class="expanded"></div>`;
+      view.querySelector('h1').textContent = item.getAttribute('aria-label');
+      const poster = item.querySelector('img')?.cloneNode();
+      if (poster) {
+        poster.className = 'demo-poster';
+        view.querySelector('#demo-card').append(poster);
+      }
+      view.querySelector('button').onclick = () => history.back();
+      view.oncancel = event => {
+        event.preventDefault();
+        history.back();
+      };
+      document.body.append(view);
+      view.showModal();
+      try {
+        const viewer = await import('./catalog-preview.js');
+        if (view.open) await viewer.show(view, item, action, media);
+      } catch {
+        if (view.open) location.replace(action.href);
+      }
+    }
+    action.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      event.preventDefault();
+      if (history.state?.preview) return;
+      history.pushState({preview:true}, '');
+      // Start the audible element in the tap handler, before loading the player on iOS.
+      const {music, video} = items[current].dataset;
+      let media;
+      if ((music || video) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        media = document.createElement(music ? 'audio' : 'video');
+        media.playsInline = true;
+        media.src = music || video;
+        media.play().catch(() => {});
+        media.pause();
+      }
+      syncPreview(media);
+    });
+    window.addEventListener('popstate', () => syncPreview());
+    window.addEventListener('pageshow', event => { if (event.persisted) syncPreview(); });
+    window.addEventListener('pagehide', closePreview);
+    if (history.state?.preview) syncPreview();
+  }
 }
 
 const track = document.querySelector('#cards-track, #holiday-wheel');

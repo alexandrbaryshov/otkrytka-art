@@ -1,3 +1,4 @@
+import { api, draftPath, createPath, remember, personalize as openDraft } from './drafts.js';
 import { availableHolidays, birthdaySceneFor, offers, templateFor, upcomingHolidays } from './templates.js';
 import { startArrival } from './arrival.js';
 
@@ -66,14 +67,8 @@ let reviewedVersion = null;
 const config = { payments: shell.dataset.payments || "disabled" };
 
 const draftId = location.pathname.match(/^\/create\/([^/]+)\/?$/)?.[1];
-const editingId = query.get("edit");
-const draftPath = id => "/api/drafts/" + encodeURIComponent(id);
-const createPath = id => "/create/" + encodeURIComponent(id);
 const price = () => offers[draft.mode] + " ₽";
 const hasTestBilling = () => ["test","robokassa-test"].includes(config.payments);
-function remember(key, value) {
-  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Browser storage is optional. */ }
-}
 function recall(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -81,21 +76,7 @@ function announce(text) {
   find("feedback").firstElementChild.textContent = text;
   find("feedback").hidden = false;
 }
-async function api(path, { method = "GET", data, file } = {}) {
-  let response;
-  try {
-    response = await fetch(path, { method, cache: "no-store", headers: data ? {"Content-Type":"application/json"} : file ? {"Content-Type":file.type} : {}, body: data ? JSON.stringify(data) : file });
-  } catch {
-    throw new Error("Нет связи. Проверь подключение и повтори.");
-  }
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(typeof body.error === "string" ? body.error : body.message || "Не удалось выполнить действие. Повтори ещё раз.");
-    error.status = response.status;
-    throw error;
-  }
-  return body;
-}
+const personalize = sample => openDraft(sample, route);
 let navigating = false;
 function route(url) {
   location.assign(url);
@@ -215,25 +196,6 @@ function showEditorStep(step, push = false) {
     }
   }
   showScreen(step);
-}
-async function createDraft(selection) {
-  const next = await api("/api/drafts", { method:"POST", data:selection });
-  remember("otdushi:last-draft", next.id);
-  history.replaceState({...history.state, createdDraft:next.id}, "");
-  route(createPath(next.id));
-}
-
-async function personalize(selection) {
-  const id = editingId || history.state?.createdDraft;
-  if (!id) return createDraft(selection);
-  const path = draftPath(id);
-  const current = await api(path);
-  if (current.orderUrl) return editingId ? location.replace(current.orderUrl) : createDraft(selection);
-  const {holiday, theme, templateVersion} = selection;
-  if (current.holiday !== holiday || current.theme !== theme || current.templateVersion !== templateVersion) {
-    await api(path, {method:"PATCH", data:{holiday, theme, templateVersion, version:current.version}});
-  }
-  route(createPath(current.id));
 }
 async function refreshDraft() {
   await save();

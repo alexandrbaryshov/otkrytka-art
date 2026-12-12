@@ -96,6 +96,53 @@ export async function checkMobileLoading(browser, base) {
     await expect(demo.locator('video')).toBeInViewport({ratio:.99});
     assert.equal((await demo.locator('video').boundingBox()).width, mobile.viewport.width);
 
+    await page.goto('/catalog?mode=personal&holiday=new-year&selected=nutcracker');
+    const url = page.url();
+    const viewer = page.locator('#catalog-preview');
+    let resume;
+    const delay = new Promise(resolve => { resume = resolve; });
+    await page.route('**/catalog-preview.js', async route => {
+      await delay;
+      await route.continue();
+    }, {times:1});
+    await page.locator('#theme-next').tap();
+    await expect(viewer.locator('.demo-poster')).toBeVisible();
+    await viewer.locator('.preview-back').tap();
+    await expect(viewer).toHaveCount(0);
+    resume();
+    await page.locator('#theme-next').tap();
+    const video = viewer.locator('video');
+    const actions = viewer.locator('.preview-actions');
+    await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+    assert.equal(page.url(),url);
+    assert.ok(await viewer.locator('owl-new-year').evaluate(card => !card.audio.paused && !card.audio.muted));
+    await expect(viewer.getByRole('button')).toHaveCount(1);
+    await expect(video).toBeInViewport({ratio:.99});
+    await video.evaluate(v => { v.currentTime = v.duration - .4; });
+    await expect(viewer.locator('.new-year-message')).toBeVisible();
+    const revealed = Date.now();
+    await expect(actions).toBeHidden();
+    await expect(actions).toBeVisible({timeout:6000});
+    assert.ok(Math.abs(Date.now() - revealed - 4500) < 650);
+    await expect(demo).toHaveCSS('filter',/blur/);
+    for (const [width,height] of [[320,568],[360,640],[412,915],[844,390],[390,844]]) {
+      await page.setViewportSize({width,height});
+      for (const button of await actions.getByRole('button').all()) {
+        await expect(button).toBeInViewport({ratio:1});
+      }
+    }
+    await page.touchscreen.tap(40,220);
+    await expect(actions).toBeHidden();
+    await expect(demo).toHaveCSS('filter','none');
+    await page.touchscreen.tap(40,220);
+    await expect(actions).toBeVisible();
+    await viewer.getByRole('button',{name:/Воспроизвести заново/}).tap();
+    await expect(actions).toBeHidden();
+    await expect.poll(() => video.evaluate(v => !v.paused && v.currentTime > 0 && v.currentTime < 2)).toBe(true);
+    await viewer.locator('.preview-back').tap();
+    await expect(viewer).toHaveCount(0);
+    await expect(page.locator('#cards-track .is-current')).toHaveAttribute('data-id','nutcracker');
+    await expect(page.locator('#theme-next')).toBeFocused();
     assert.deepEqual(errors,[]);
     console.log('No-script carousel, retries, '+examples.length+' examples at five sizes and home Back verified');
   } finally {

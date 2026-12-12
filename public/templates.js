@@ -423,6 +423,14 @@ export function isPaperBirthday(template, holiday) {
   return template?.id === 'handmade' && Boolean(scene) && scene.kind !== 'film';
 }
 
+export const birthdayMusic = {
+  "anime": "/assets/cards/birthday/anime/anime-birthday-music.m4a",
+  "soviet": "/assets/cards/birthday/soviet/soviet-birthday-music.mp3",
+  "handmade": "/assets/cards/birthday/paper/paper-birthday-music.m4a",
+  "hero": "/assets/cards/birthday/gatsby/gatsby-birthday-music.m4a",
+  "funny": "/assets/cards/birthday/funny/funny-birthday-music.m4a"
+};
+
 export function birthdaySceneFor(template, holiday) {
   return holiday === 'birthday' ? template?.birthdayScene : undefined;
 }

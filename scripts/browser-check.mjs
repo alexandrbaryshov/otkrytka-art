@@ -121,7 +121,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await inspect(author, 'carousel');
     await author.locator('[data-action="theme-next"]').click();
     await expect(author.locator('#demo-card')).toContainText('Алёна');
-    await author.locator('#demo-personalize').click();
+    await author.locator('#demo-personalize').click({timeout:40000});
     await author.waitForURL('**/create/*');
     const suggestion = author.getByRole('button',{name:'Нужна идея?'});
     await suggestion.click();

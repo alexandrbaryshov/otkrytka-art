@@ -40,3 +40,33 @@
 
 .postcard .postcard-motif { width: 5rem; height: 5rem; margin-bottom: .65rem; stroke: var(--pigment); color: var(--pigment); fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .postcard .postcard-scene { width: 100%; max-height: 18rem; object-fit: contain; margin-bottom: 1rem; }
+
+.preview-actions {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: safe center;
+  justify-items: center;
+  gap: .8rem;
+  padding: 4.5rem 1rem;
+  overflow: auto;
+  background: #07162a26;
+  animation: preview-in .35s ease-out;
+}
+.preview-actions button {
+  width: min(21rem, 90vw);
+  min-height: 3.4rem;
+  border: 1px solid #fff;
+  border-radius: .85rem;
+  background: #fff7e6;
+  color: #123747;
+  font-size: clamp(.95rem,4vw,1.1rem);
+  font-weight: 650;
+  padding: .8rem .5rem;
+}
+.preview-actions .preview-repeat { background: #0b223b99; color: white; }
+@keyframes preview-in { from { opacity: 0; transform: translateY(.5rem); } }
+@media (prefers-reduced-motion: reduce) {
+  #catalog-preview #demo-card { transition: none; }
+  .preview-actions { animation: none; }
+}

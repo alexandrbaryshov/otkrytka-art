@@ -54,4 +54,5 @@ export function renderCard(target, card, options) {
   sheet.append(greeting);
   fillPostcardMessage(sheet, card);
   target.replaceChildren(sheet);
+  if (options?.playOnMount) options.afterReveal?.();
 }
