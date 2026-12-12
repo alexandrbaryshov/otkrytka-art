@@ -11,6 +11,7 @@ class OwlNewYear extends HTMLElement {
     this.classList.toggle('christmas-vertical', verticalChristmas);
     this.classList.toggle('wedding-film', scene.kind.startsWith('wedding-'));
     this.classList.toggle('wedding-floral', scene.kind === 'wedding-floral');
+    this.classList.toggle('wedding-cats', scene.kind === 'wedding-cats');
     const gatsby = scene.kind === 'gatsby';
     const anime = scene.kind === 'anime';
     const paper = scene.kind === 'paper';

@@ -238,3 +238,14 @@ soviet-new-year {
 }
 .new-year-controls button { min-width: 0; padding-inline: .35rem; }
 .new-year-controls button:first-child, .new-year-controls .birthday-film-dismiss { grid-column: 1 / -1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wedding-cats .new-year-message:not([hidden]) {
+    animation: cats-greeting .45s ease-out;
+  }
+}
+
+@keyframes cats-greeting {
+  from { opacity: 0; transform: translateY(1rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
