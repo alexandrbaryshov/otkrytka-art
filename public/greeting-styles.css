@@ -358,36 +358,6 @@
   --corners: 20px 8px;
 }
 
-[data-greeting="wedding-soviet"] {
-  --greeting-face: "Old Standard TT";
-  --frame: 4px double #b29165;
-  --corners: 2px;
-}
-
-[data-greeting="wedding-anime"] {
-  --greeting-face: "Raleway";
-  --frame: 2px solid #aa92a8;
-  --corners: 16px 3px;
-}
-
-[data-greeting="wedding-handmade"] {
-  --greeting-face: "Marck Script";
-  --frame: 2px dashed #ba9595;
-  --corners: 3px 13px 6px 9px;
-}
-
-[data-greeting="wedding-hero"] {
-  --greeting-face: "Playfair Display";
-  --frame: 5px double #b79459;
-  --corners: 0;
-}
-
-[data-greeting="wedding-funny"] {
-  --greeting-face: "Poiret One";
-  --frame: 3px dotted #ae838f;
-  --corners: 20px 8px;
-}
-
 [data-greeting="valentine-soviet"] {
   --greeting-face: "Spectral";
   --frame: 4px double #a9676e;

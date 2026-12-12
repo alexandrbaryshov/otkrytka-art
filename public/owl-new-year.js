@@ -9,7 +9,7 @@ class OwlNewYear extends HTMLElement {
     const verticalChristmas = ['christmas-fairy-tale', 'christmas-glass-angel', 'christmas-paper', 'christmas-oil-paint'].includes(scene.kind);
     this.classList.toggle('christmas-watercolor', scene.kind === 'christmas' || verticalChristmas);
     this.classList.toggle('christmas-vertical', verticalChristmas);
-    this.classList.toggle('wedding-film', scene.kind === 'wedding-love-is' || scene.kind === 'wedding-floral');
+    this.classList.toggle('wedding-film', scene.kind.startsWith('wedding-'));
     this.classList.toggle('wedding-floral', scene.kind === 'wedding-floral');
     const gatsby = scene.kind === 'gatsby';
     const anime = scene.kind === 'anime';

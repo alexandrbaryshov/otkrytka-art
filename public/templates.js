@@ -325,10 +325,35 @@ designs['wedding-floral'] = {
   },
 };
 
+const birdsCaption = 'Сладкие птички';
+const birdsAssets = '/assets/cards/wedding/birds';
+const birdsCover = birdsAssets + '/cover.webp';
+designs['wedding-birds'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'wedding-birds',
+      version: 1,
+      holiday: 'wedding',
+      label: birdsCaption,
+      caption: birdsCaption,
+      palette: 'handmade',
+      coverImage: birdsCover,
+      weddingScene: {
+        kind: 'wedding-birds',
+        label: birdsCaption,
+        coverImage: birdsCover,
+        video: birdsAssets + '/birds.mp4',
+        greetingDelay: 1000,
+      },
+    },
+  },
+};
+
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {
-  if (holiday === 'christmas') return template.holiday === holiday;
+  if (holiday === 'christmas' || holiday === 'wedding') return template.holiday === holiday;
   return !template.holiday || template.holiday === holiday;
 }
 
