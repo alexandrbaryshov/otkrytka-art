@@ -14,6 +14,11 @@ export function playLetterFilm(surface, video, source, finished) {
     cancelAnimationFrame(frame);
     video.pause();
     finished();
+    // Abort the remaining download when a viewer skips the film.
+    if (!video.ended && video.hasAttribute("src")) {
+      video.removeAttribute("src");
+      video.load();
+    }
     surface.style.removeProperty("--film-reveal");
   }
   function update(now) {

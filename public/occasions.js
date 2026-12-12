@@ -1,3 +1,4 @@
+/** @type {Array<[string, number, number, string]>} */
 const fixed = [
   ["new-year",1,1,"Новый год"],
   ["christmas",1,7,"Рождество Христово"],
@@ -34,5 +35,5 @@ export function occasions(year) {
     {id:'fathers', label:'День отца', date:new Date(year, 9, 15 + (7 - new Date(year,9,1).getDay()) % 7)},
     {id:'mothers', label:'День матери', date:new Date(year, 10, 30 - new Date(year,10,30).getDay())},
   );
-  return dates.sort((a,b) => a.date - b.date);
+  return dates.sort((a,b) => a.date.getTime() - b.date.getTime());
 }

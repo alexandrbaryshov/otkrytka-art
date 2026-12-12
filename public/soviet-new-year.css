@@ -1,19 +1,3 @@
-.template--soviet-new-year .card-cover {
-  display: block;
-  padding: 0;
-  background: #174554;
-}
-
-.template--soviet-new-year .card-cover::before {
-  content: none;
-}
-
-.template--soviet-new-year .cover-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 soviet-new-year {
   position: relative;
   display: block;

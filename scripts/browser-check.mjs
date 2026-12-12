@@ -1,3 +1,5 @@
+import { checkMobileLoading } from './mobile-loading.mjs';
+import { checkMobileJourney } from './journey-check.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -61,10 +63,13 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
 
   try {
     await author.goto('/');
-    if (!team) {
+    if (!team && viewport.width > 768) {
       const skip = author.getByRole('button', {name: 'Пропустить вступление'});
       await expect(skip).toBeVisible();
       await skip.click();
+    } else {
+      await expect(author.locator('#arrival-film')).toBeHidden();
+      await expect(author.locator('#arrival-video')).not.toHaveAttribute('src', /mp4/);
     }
     const chooseMode = author.locator('.site-header [data-mode="personal"]');
     await expect(chooseMode).toBeVisible();
@@ -412,6 +417,8 @@ async function checkFeaturedDrafts() {
 }
 
 try {
+  await checkMobileLoading(browser, base);
+  await checkMobileJourney(browser, base);
   await checkFeaturedDrafts();
   await check({width: 1440, height: 900}, 'personal');
   await check({width: 390, height: 844}, 'team');

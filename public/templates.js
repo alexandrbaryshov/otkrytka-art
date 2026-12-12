@@ -441,3 +441,22 @@ export function holidayFilmFor(template, holiday) {
 export function styleName(template, holiday) {
   return (birthdaySceneFor(template, holiday) || newYearSceneFor(template, holiday))?.caption || template.caption;
 }
+
+export function availableHolidays(entries) {
+  const holidays = new Set();
+  for (const theme of entries) {
+    if (theme.birthdayScene) holidays.add('birthday');
+    if (theme.newYearScene) holidays.add('new-year');
+    if (theme.holiday && !upcomingHolidays.has(theme.holiday)) holidays.add(theme.holiday);
+  }
+  return holidays;
+}
+
+export const featured = [
+  ['anime', 'birthday'], ['handmade', 'new-year'], ['hero', 'birthday'],
+  ['soviet', 'birthday'], ['hero', 'new-year'],
+].map(([theme,holiday]) => {
+  const entry = catalog.find(t => t.id === theme);
+  const scene = birthdaySceneFor(entry,holiday) || newYearSceneFor(entry,holiday);
+  return {theme, holiday, label:styleName(entry,holiday), image:scene.coverImage};
+});

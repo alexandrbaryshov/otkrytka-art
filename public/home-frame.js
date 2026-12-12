@@ -1,15 +1,7 @@
 import { occasions } from './occasions.js';
-import { renderCard } from './player.js';
-import { birthdaySceneFor, catalog, styleName, newYearSceneFor } from './templates.js';
+import { birthdaySceneFor, catalog, featured, newYearSceneFor } from './templates.js';
 
 const byId = id => document.getElementById(id);
-const styles = [
-  ['anime', 'birthday', 'anime/anime-birthday-cover'],
-  ['handmade', 'new-year', 'paper/paper-new-year'],
-  ['hero', 'birthday', 'gatsby/gatsby-birthday-ending'],
-  ['soviet', 'birthday', 'soviet/soviet-birthday-cover'],
-  ['hero', 'new-year', 'owl/owl-new-year'],
-].map(([theme, holiday, cover]) => [styleName(catalog.find(item => item.id === theme), holiday), theme, holiday, cover]);
 const reviews = [
   ['Мама трижды пересмотрела открытку, а потом позвонила спросить, как я оживила бумажные домики.', 'Лена'],
   ['Отправил сестре сову с письмом. Она сразу узнала наш любимый волшебный мир.', 'Андрей'],
@@ -35,9 +27,18 @@ function featuredGallery(listedThemes, createDraft) {
   const error = byId('featured-error');
   let selection = null;
   let saving = false;
+  // A phone's Back gesture closes the preview before it leaves the home page.
+  window.addEventListener('popstate', () => {
+    const index = history.state?.featured;
+    if (featured[index] && !dialog.open) preview(index);
+    else if (!featured[index] && dialog.open) dialog.close();
+  });
   const back = byId('featured-back');
   back.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => player.replaceChildren());
+  dialog.addEventListener('close', () => {
+    player.replaceChildren();
+    if (history.state?.featured !== undefined) history.back();
+  });
   create.addEventListener('click', async () => {
     if (saving || !selection) return;
     saving = true;
@@ -54,8 +55,8 @@ function featuredGallery(listedThemes, createDraft) {
     }
   });
 
-  function preview(index) {
-    const [label,theme,holiday] = styles[index];
+  async function preview(index) {
+    const {label,theme,holiday,image} = featured[index];
     const published = listedThemes.find(item => item.id === theme);
     const available = birthdaySceneFor(published,holiday) || newYearSceneFor(published,holiday);
     const edition = available ? published : catalog.find(item => item.id === theme);
@@ -65,7 +66,24 @@ function featuredGallery(listedThemes, createDraft) {
     create.disabled = !available || saving;
     error.textContent = available ? '' : 'Этот шаблон сейчас доступен только для просмотра.';
     error.hidden = Boolean(available);
+    const poster = new Image();
+    poster.alt = label;
+    poster.src = available?.coverImage || image;
+    player.replaceChildren(poster);
+    if (history.state?.featured !== index) history.pushState({featured:index}, '');
     dialog.showModal();
+    let renderCard;
+    try {
+      const [module] = await Promise.all([import('./player.js'), playerStyles()]);
+      renderCard = module.renderCard;
+    } catch {
+      if (poster.isConnected) {
+        error.textContent = 'Не удалось загрузить анимацию. Проверьте подключение и откройте пример ещё раз.';
+        error.hidden = false;
+      }
+      return;
+    }
+    if (!poster.isConnected || !dialog.open) return;
     const message = holiday === 'birthday'
       ? 'С днём рождения! Желаю тебе здоровья, смелости для новых затей и побольше вечеров, когда все свои за одним столом.'
       : 'С Новым годом! Пусть дома пахнет мандаринами, в гости чаще приходят друзья, а самое заветное желание обязательно сбудется.';
@@ -73,23 +91,9 @@ function featuredGallery(listedThemes, createDraft) {
   }
 
   const track = byId('featured-cards');
-  const count = styles.length;
-  // Two covers on each end keep the neighbours visible at the loop boundary.
-  const items = [...styles.slice(-2), ...styles, ...styles.slice(0,2)];
-  const links = items.map(([label, , holiday, cover]) => {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.setAttribute('aria-haspopup','dialog');
-    link.setAttribute('aria-label', 'Посмотреть открытку — ' + label);
-    link.draggable = false;
-    const img = new Image();
-    img.alt = '';
-    img.draggable = false;
-    img.src = '/assets/cards/' + holiday + '/' + cover + '.webp';
-    link.append(img);
-    track.append(link);
-    return link;
-  });
+  const count = featured.length;
+  const links = [...track.querySelectorAll('button')];
+  track.dataset.ready = 'true';
   let selected = 0;
   let stride = 0;
   let drag = null;
@@ -103,10 +107,12 @@ function featuredGallery(listedThemes, createDraft) {
     selected = logical(index);
     links.forEach((link,i) => {
       link.tabIndex = i === index ? 0 : -1;
+      const cover = link.querySelector('img');
+      if (Math.abs(i-index) <= 1 && cover.src.startsWith('data:')) cover.src = cover.dataset.src;
       link.style.setProperty('--tilt', (Math.sign(i - index) * 7) + 'deg');
       link.classList.toggle('current', i === index);
     });
-    byId('featured-caption').textContent = styles[selected][0] + ' · ' + (selected + 1) + ' / ' + count;
+    byId('featured-caption').textContent = featured[selected].label + ' · ' + (selected + 1) + ' / ' + count;
   }
   function layout() {
     stride = links[1].offsetLeft - links[0].offsetLeft;
@@ -169,6 +175,7 @@ function featuredGallery(listedThemes, createDraft) {
   });
   layout();
   new ResizeObserver(layout).observe(track);
+  if (featured[history.state?.featured]) preview(history.state.featured);
 }
 
 function calendarDates(year) {
@@ -234,5 +241,21 @@ export function initializeHome(listedThemes, createDraft, availableHolidays) {
   byId('home-top').addEventListener('click', () => {
     document.querySelector('.brand').focus({preventScroll:true});
     window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  });
+}
+
+let stylesReady;
+function playerStyles() {
+  return stylesReady ??= new Promise((resolve,reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/player.css';
+    link.onload = resolve;
+    link.onerror = () => {
+      stylesReady = undefined;
+      link.remove();
+      reject(new Error('Не удалось загрузить стили открытки.'));
+    };
+    document.head.append(link);
   });
 }

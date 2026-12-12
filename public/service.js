@@ -593,7 +593,7 @@ function renderOrder(order) {
     const payment = action(order.status === 'cancelled' ? 'Повторить оплату' : 'Перейти к оплате', async () => {
       const response = await api(base + '/pay', {});
       if (!response.url) { await loadOrder(); return; }
-      location.assign(response.url);
+      location.replace(response.url);
     });
     summary.append(actions(payment, action('Проверить статус', async () => {
       const latest = await loadOrder();

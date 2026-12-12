@@ -66,7 +66,7 @@ button { -webkit-user-select: none; user-select: none; }
 img { display: block; width: 100%; height: auto; }
 svg:not(.symbols) { display: block; }
 .symbols { position: absolute; width: 0; height: 0; }
-button svg, a.brand svg, a.back svg, .round-seal svg, .mail-message svg {
+button svg, a.brand svg, a.back svg, a.icon-button svg, .round-seal svg, .mail-message svg {
   width: 1.25rem;
   height: 1.25rem;
   flex: none;
@@ -369,7 +369,6 @@ a.primary, a.secondary, a.brand, a.back { text-decoration: none; }
 body[data-step="arrival"] { background-color: var(--paper); }
 body[data-step="arrival"] .shell { visibility: visible; opacity: 1; }
 body[data-step="editor"] .companion, body[data-step="preview"] .companion { display: none; }
-.is-loading #journey { visibility: hidden; }
 #card-form { gap: 0; }
 #card-form input[type="file"] { position: absolute; width: 1px; height: 1px; margin: 0; min-height: 0; padding: 0; border: 0; clip-path: inset(50%); }
 #card-form .suggestion-toggle { font-size: .9rem; margin: .45rem 0 .65rem; }
@@ -399,8 +398,6 @@ button[aria-busy=true] { cursor: wait; }
 .carousel-card:not(.is-current) .cover-art svg { animation-play-state: paused; }
 .editor-grid { align-items: start; }
 .editor-preview { position: sticky; top: 2rem; align-self: start; }
-#catalog-summary:not(:empty):not([hidden]) { max-width: var(--content); width: 100%; padding-inline: 1rem; margin-inline: auto; }
-#catalog-summary ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
 @media(max-width:45rem) {
   .editor-preview { position: static; width: min(100%, 21rem); order: 0; }
   .screen--editor .editor-preview { display: none; }
@@ -518,12 +515,69 @@ button[aria-busy=true] { cursor: wait; }
 }
 
 body:not([data-step="demo"]) #demo-back { display: none; }
-#demo-back svg { width: 1em; height: 1em; }
+#demo-back svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 body[data-step="demo"] #journey { align-items: start; }
 .screen[data-screen="demo"] { padding-top: clamp(.6rem, 1.8vh, 1rem); }
 
-#demo-title, #theme-caption { white-space: nowrap; }
 #demo-title { font-size: clamp(1rem, 5.8vw, 2.5rem); margin-block: 0 .35rem; }
-#demo-card { margin-block-start: .35rem; }
+#demo-card { margin-block: .35rem 0; --stage: max(15rem, 100svh - 19.5rem); }
 #theme-caption { font-size: clamp(.9rem, 4.3vw, 1.25rem); }
+
+.template--soviet-new-year .card-cover {
+  display: block;
+  padding: 0;
+  background: #174554;
+}
+
+.template--soviet-new-year .card-cover::before {
+  content: none;
+}
+
+.template--soviet-new-year .cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.loading-note { display: none; }
+body[data-step="loading"] .loading-note { display: block; text-align: center; }
+body[data-step="demo"] .primary { margin-block: .9rem; }
+#demo-title, #theme-caption { white-space: normal; text-wrap: balance; }
+.demo-poster { object-fit: contain; height: var(--stage); }
+#featured-player > img { object-fit: contain; max-height: 54svh; }
+a.icon-button { text-decoration: none; }
+[data-action="holiday-next"][aria-disabled="true"] { pointer-events: none; opacity: .5; }
+.carousel-card .cover-image { pointer-events: none; }
+.carousel-card .card-cover:has(> .cover-image) { background: var(--cover-background, none) center / cover no-repeat, var(--wash); }
+.catalog-info {
+  width: min(calc(100% - 2.5rem), 64rem);
+  margin: 0 auto;
+  border-top: 1px solid var(--hairline);
+  padding: clamp(1.75rem, 5vw, 3.5rem) 0;
+  text-align: center;
+}
+.catalog-info h2 { margin: 0; font: 400 clamp(1.65rem, 4vw, 2.5rem)/1.12 "Times New Roman", serif; text-wrap: balance; }
+.catalog-info p { max-width: 64ch; margin: 1rem auto; color: var(--quiet); text-wrap: pretty; }
+.catalog-info nav { display: flex; gap: 0 1.4rem; flex-wrap: wrap; justify-content: center; }
+.catalog-info a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--clay-dark); text-underline-offset: .22rem; }
+.catalog-info a:hover { color: #99452f; }
+@media (max-width: 45rem) {
+  .catalog-info p, .catalog-info nav { font-size: .94rem; }
+  .catalog-info nav { gap: 0 1rem; }
+  #demo-back { flex-shrink: 0; padding-inline: .6rem; }
+}
+
+/* Keep the action and the full frame together on short phones. */
+@media (min-width: 45.01rem) { #demo-card { --stage: max(17rem, 100svh - 21rem); } }
+#demo-card > :is(owl-new-year, funny-birthday) { width: min(100%, var(--stage) * .5625); }
+#demo-card > .christmas-watercolor:not(.christmas-vertical) { width: min(100%, var(--stage) * .713); }
+#demo-card > soviet-new-year { width: min(100%, var(--stage) * .614); }
+#demo-card > anime-birthday { width: min(100%, var(--stage) * .665); }
+#demo-card > handmade-birthday-film { width: min(100%, var(--stage) * .709); }
+#demo-card > :is(soviet-birthday, hero-birthday) { width: min(100%, var(--stage) * .75); }
+#demo-card .new-year-controls button:nth-child(2):is(:last-child, :has(+ [hidden])) { grid-column: 1 / -1; }
+@media (max-width: 45rem) {
+  #demo-card .new-year-controls button { font-size: .9rem; padding: .44rem .25rem; min-height: 2.75rem; }
+  .screen[data-screen="demo"] { padding-bottom: 1rem; }
+}

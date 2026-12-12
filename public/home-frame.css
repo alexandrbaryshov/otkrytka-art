@@ -172,7 +172,7 @@ body:has(.featured-preview[open]) { overflow: hidden; }
   .step-guide h2 em { display: inline; }
   .home-owner { flex-direction: column; align-items: start; }
   body[data-step="recipient"] .site-footer > div { justify-content: flex-start; }
-  .header-inner .home-only, .home-dock button { padding-inline: .85rem; font-size: .92rem; }
+  .header-inner .home-only, .home-dock :is(button,a) { padding-inline: .85rem; font-size: .92rem; }
 }
 .screen--recipient { position: relative; }
 .home-snow { position: absolute; inset: 0 0 auto; height: 100vh; max-height: 100%; overflow: hidden; pointer-events: none; z-index: 2; }
@@ -226,3 +226,6 @@ body:has(.featured-preview[open]) { overflow: hidden; }
 .featured-preview > header { gap: .5rem; container-type: inline-size; }
 #featured-title { font-size: clamp(.8rem, 4.5cqw, 1.75rem); }
 #featured-caption { font-size: clamp(.85rem, 4vw, 1.15rem); }
+
+.featured-cards:not([data-ready]) button:not(.current) { display: none; }
+.featured-cards:not([data-ready]) { cursor: default; }
