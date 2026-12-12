@@ -350,7 +350,7 @@ designs['wedding-birds'] = {
   },
 };
 
-const catsCaption = 'Сладкие котики';
+const catsCaption = 'Милые котики';
 const catsAssets = '/assets/cards/wedding/cats';
 const catsCover = catsAssets + '/cover.webp';
 designs['wedding-cats'] = {
