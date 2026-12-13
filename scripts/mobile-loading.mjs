@@ -3,6 +3,9 @@ import { expect } from '@playwright/test';
 
 export async function checkMobileLoading(browser, base) {
   const mobile = { baseURL:base.origin, viewport:{width:390,height:844}, isMobile:true, hasTouch:true, locale:'ru-RU' };
+  for (const theme of ['fire-goat', 'anime']) {
+    await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
+  }
   const path = '/catalog?mode=personal&holiday=christmas';
   const current = '#cards-track .is-current img';
   const plain = await browser.newPage({...mobile,javaScriptEnabled:false});
@@ -145,6 +148,68 @@ export async function checkMobileLoading(browser, base) {
     await expect(page.locator('#theme-next')).toBeFocused();
     assert.deepEqual(errors,[]);
     console.log('No-script carousel, retries, '+examples.length+' examples at five sizes and home Back verified');
+  } finally {
+    await page.close();
+  }
+}
+
+// A fresh context per example prevents previous catalogue visits warming the cache.
+async function checkFilm4G(browser, mobile, url) {
+  const page = await browser.newPage(mobile);
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline:false, latency:150, downloadThroughput:200000, uploadThroughput:95000, connectionType:'cellular4g',
+    });
+    const media = [];
+    page.on('request', req => {
+      if (/\.(mp4|m4a|mp3)$/i.test(new URL(req.url()).pathname)) media.push(req.url());
+    });
+    await page.goto(url, {waitUntil:'networkidle'});
+    assert.deepEqual(media, [], 'No media before opening ' + url);
+    const demo = page.locator('#demo-card');
+    await demo.evaluate(root => {
+      root.addEventListener('click', () => { root.start = performance.now(); }, {once:true, capture:true});
+      root.waits = 0;
+      root.addEventListener('playing', e => {
+        if (e.target.tagName === 'VIDEO') root.playing ??= performance.now();
+      }, true);
+      root.addEventListener('waiting', e => {
+        if (root.playing && e.target.tagName === 'VIDEO') root.waits++;
+      }, true);
+      root.addEventListener('ended', e => {
+        if (e.target.tagName === 'VIDEO') root.endTime = performance.now();
+      }, true);
+    });
+    await demo.locator('button').first().tap();
+    await page.waitForFunction(() => document.querySelector('#demo-card').endTime, null, {timeout:16000});
+    const stats = await demo.evaluate(root => {
+      const video = root.querySelector('video');
+      return {startMs:Math.round(root.playing-root.start), waits:root.waits,
+        elapsedMs:Math.round(root.endTime-root.playing), duration:video.duration, src:video.currentSrc};
+    });
+    console.log('Cold 4G', url, stats);
+    assert.ok(stats.startMs > 0 && stats.startMs < 3000);
+    assert.equal(stats.waits, 0);
+    assert.ok(Math.abs(stats.elapsedMs - stats.duration * 1000) < 500);
+    if (url.includes('/fire-goat?')) {
+      const delay = await demo.evaluate(async root => {
+        const el = root.querySelector('owl-new-year');
+        while (el.message.hidden && performance.now()-root.endTime < 3000)
+          await new Promise(resolve => setTimeout(resolve, 25));
+        return performance.now()-root.endTime;
+      });
+      assert.ok(delay >= 1400 && delay < 2100);
+      await expect(demo.locator('.new-year-message')).toBeVisible();
+      assert.ok(await demo.locator('owl-new-year').evaluate(el =>
+        !el.audio.paused && Math.abs(el.audio.currentTime-11.5)<0.5 && Math.abs(el.audio.duration-15)<0.1));
+    }
+    const range = await page.request.get(stats.src, {headers:{Range:'bytes=0-8191'}});
+    assert.equal(range.status(), 206);
+    assert.ok((await range.body()).includes(Buffer.from('moov')), 'Missing faststart');
+    const bytes = Number(range.headers()['content-range'].split('/')[1]);
+    assert.ok(bytes <= 125000 * stats.duration, 'MP4 exceeds 1 Mbit/s');
   } finally {
     await page.close();
   }

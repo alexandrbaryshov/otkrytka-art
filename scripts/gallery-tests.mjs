@@ -11,6 +11,7 @@ async function html(path) {
 test('The initial HTML contains the chosen carousel and usable links before scripts run', async () => {
   for (const [holiday,theme,cover] of [
     ['christmas','christmas-fairy-tale','christmas/christmas-fairy-tale.webp'],
+    ['new-year','fire-goat','new-year/fire-goat/cover.webp'],
     ['new-year','anime','new-year/anime/anime-new-year.webp'],
     ['birthday','anime','birthday/anime/anime-birthday-cover.webp'],
     ['wedding','wedding-cats','wedding/cats/cover.webp'],

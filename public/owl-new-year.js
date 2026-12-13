@@ -26,10 +26,24 @@ class OwlNewYear extends HTMLElement {
     video.poster = scene.coverImage;
     video.playsInline = true;
     video.preload = 'none';
-    video.muted = gatsby || Boolean(demo && scene.music);
+    video.muted = scene.mixedSoundtrack || gatsby || Boolean(demo && scene.music);
     video.setAttribute('aria-label', scene.label);
     this.audio = media || (scene.music ? new Audio(scene.music) : video);
     this.audio.preload = 'none';
+
+    if (scene.mixedSoundtrack) {
+      // The separate mix contains the film audio and continues beneath the greeting.
+      const sync = () => {
+        if (video.paused || video.ended || !this.isConnected) return;
+        if (Math.abs(this.audio.currentTime - video.currentTime) > 0.15) {
+          this.audio.currentTime = video.currentTime;
+        }
+        if (this.audio.paused) this.audio.play().catch(() => {});
+      };
+      video.addEventListener('waiting', () => this.audio.pause());
+      video.addEventListener('playing', sync);
+      video.addEventListener('timeupdate', sync);
+    }
 
     const stage = document.createElement('div');
     stage.className = 'owl-new-year-stage';
@@ -86,13 +100,15 @@ class OwlNewYear extends HTMLElement {
       read.focus({preventScroll: true});
       this.audio.currentTime = 0;
       if (scene.music) {
+        if (scene.mixedSoundtrack) sound.hidden = false;
         this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
       } else {
         sound.hidden = false;
       }
       this.closeFilm = playLetterFilm(this, video, scene.video, () => {
         this.closeFilm = null;
-        if (!scene.music) sound.hidden = true;
+        if (scene.mixedSoundtrack && !video.ended) this.audio.pause();
+        if (!scene.music || (scene.mixedSoundtrack && !video.ended)) sound.hidden = true;
         if (!this.isConnected) return;
         if (scene.greetingDelay && video.ended && this.message.hidden &&
             !matchMedia('(prefers-reduced-motion: reduce)').matches) {

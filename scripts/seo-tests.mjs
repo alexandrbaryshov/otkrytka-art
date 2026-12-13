@@ -20,6 +20,7 @@ test('Only public canonical pages and available examples appear in the sitemap',
   assert.ok(urls.includes(origin + '/catalog'));
   for (const holiday of ['birthday', 'christmas', 'new-year', 'wedding'])
     assert.ok(urls.includes(origin + '/catalog?holiday=' + holiday));
+  assert.ok(urls.includes(origin + '/catalog/fire-goat?holiday=new-year'));
   assert.ok(urls.includes(origin + '/catalog/anime?holiday=birthday'));
   assert.ok(urls.includes(origin + '/catalog/anime?holiday=new-year'));
   assert.ok(urls.every(url => url.startsWith(origin + '/') && /^\/(?:catalog(?:\/[\w-]+)?(?:\?holiday=[\w-]+)?)?$/.test(url.slice(origin.length))));

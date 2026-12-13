@@ -56,7 +56,7 @@ anime.versions[4] = {
     label: 'В стиле аниме',
     caption: 'В стиле аниме',
     coverImage: '/assets/cards/new-year/anime/anime-new-year.webp',
-    video: '/assets/cards/new-year/anime/anime-new-year.mp4?v=2',
+    video: '/assets/cards/new-year/anime/anime-new-year.mp4?v=3',
     music: '/assets/cards/new-year/anime/anime-new-year.m4a',
   },
 };
@@ -161,6 +161,30 @@ designs.nutcracker = {
         coverImage: '/assets/cards/new-year/nutcracker/nutcracker-new-year.webp',
         video: '/assets/cards/new-year/nutcracker/nutcracker-new-year.mp4',
         music: '/assets/cards/new-year/nutcracker/nutcracker-new-year.m4a',
+      },
+    },
+  },
+};
+
+designs['fire-goat'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'fire-goat',
+      version: 1,
+      holiday: 'new-year',
+      label: 'Огненная коза',
+      caption: 'Огненная коза',
+      palette: 'soviet',
+      newYearScene: {
+        kind: 'fire-goat',
+        label: 'Огненная коза',
+        caption: 'Огненная коза',
+        coverImage: '/assets/cards/new-year/fire-goat/cover.webp',
+        video: '/assets/cards/new-year/fire-goat/card.mp4?v=2',
+        music: '/assets/cards/new-year/fire-goat/mix.m4a',
+        mixedSoundtrack: true,
+        greetingDelay: 1500,
       },
     },
   },
