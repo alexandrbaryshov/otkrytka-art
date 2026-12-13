@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 
 export async function checkMobileLoading(browser, base) {
   const mobile = { baseURL:base.origin, viewport:{width:390,height:844}, isMobile:true, hasTouch:true, locale:'ru-RU' };
+  await checkGoatAudio(browser, mobile);
   for (const theme of ['fire-goat', 'anime']) {
     await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
   }
@@ -210,6 +211,34 @@ async function checkFilm4G(browser, mobile, url) {
     assert.ok((await range.body()).includes(Buffer.from('moov')), 'Missing faststart');
     const bytes = Number(range.headers()['content-range'].split('/')[1]);
     assert.ok(bytes <= 125000 * stats.duration, 'MP4 exceeds 1 Mbit/s');
+  } finally {
+    await page.close();
+  }
+}
+
+export async function checkGoatAudio(browser, mobile) {
+  const page = await browser.newPage(mobile);
+  try {
+    // Let the video arrive first. The previous timeupdate handler repeatedly sought the mix.
+    await page.route('**/mix.m4a', async route => {
+      await new Promise(resolve => setTimeout(resolve, 1300));
+      await route.continue();
+    });
+    await page.goto('/catalog/fire-goat?holiday=new-year');
+    const card = page.locator('#demo-card owl-new-year');
+    await page.locator('#demo-card button').first().tap();
+    await card.evaluate(el => {
+      const audio = el.audio;
+      el.interruptions = [];
+      for (const event of ['seeking', 'waiting', 'pause']) {
+        audio.addEventListener(event, () => {
+          if (audio.currentTime > 0 && !audio.ended) el.interruptions.push(event);
+        });
+      }
+    });
+    await expect.poll(() => card.evaluate(el => el.audio.ended), {timeout:21000}).toBe(true);
+    assert.deepEqual(await card.evaluate(el => el.interruptions), []);
+    assert.ok(await card.evaluate(el => el.querySelector('video').ended && !el.message.hidden));
   } finally {
     await page.close();
   }

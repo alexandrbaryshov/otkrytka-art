@@ -32,17 +32,30 @@ class OwlNewYear extends HTMLElement {
     this.audio.preload = 'none';
 
     if (scene.mixedSoundtrack) {
-      // The separate mix contains the film audio and continues beneath the greeting.
-      const sync = () => {
-        if (video.paused || video.ended || !this.isConnected) return;
-        if (Math.abs(this.audio.currentTime - video.currentTime) > 0.15) {
-          this.audio.currentTime = video.currentTime;
+      // Never seek the mix on timeupdate: a slow seek can trigger another seek.
+      // Hold the first frame until the audio starts, then let both clocks run.
+      video.addEventListener('playing', () => {
+        if (!this.isConnected || video.paused || !this.audio.paused) return;
+        const audio = this.audio;
+        if (this.firstFrame && audio.readyState < 3) {
+          this.firstFrame = false;
+          video.pause();
+          const resume = () => {
+            if (this.resumeFilm !== resume) return;
+            clearTimeout(this.startTimer);
+            this.resumeFilm = null;
+            if (this.isConnected && this.closeFilm) video.play().catch(this.closeFilm);
+          };
+          this.resumeFilm = resume;
+          this.startTimer = setTimeout(resume, 2500);
+          audio.play().then(resume, resume);
+        } else {
+          audio.play().catch(() => {});
         }
-        if (this.audio.paused) this.audio.play().catch(() => {});
-      };
-      video.addEventListener('waiting', () => this.audio.pause());
-      video.addEventListener('playing', sync);
-      video.addEventListener('timeupdate', sync);
+      });
+      video.addEventListener('waiting', () => {
+        if (!this.resumeFilm && !this.audio.paused) this.audio.pause();
+      });
     }
 
     const stage = document.createElement('div');
@@ -99,14 +112,22 @@ class OwlNewYear extends HTMLElement {
       read.disabled = false;
       read.focus({preventScroll: true});
       this.audio.currentTime = 0;
-      if (scene.music) {
-        if (scene.mixedSoundtrack) sound.hidden = false;
+      if (scene.mixedSoundtrack) {
+        this.firstFrame = true;
+        sound.hidden = false;
+        // Prime audio in the tap handler for mobile autoplay policies.
+        this.audio.preload = 'auto';
+        this.audio.play().catch(() => {});
+        this.audio.pause();
+      } else if (scene.music) {
         this.audio.play().then(() => { sound.hidden = !this.isConnected; }).catch(() => {});
       } else {
         sound.hidden = false;
       }
       this.closeFilm = playLetterFilm(this, video, scene.video, () => {
         this.closeFilm = null;
+        clearTimeout(this.startTimer);
+        this.resumeFilm = null;
         if (scene.mixedSoundtrack && !video.ended) this.audio.pause();
         if (!scene.music || (scene.mixedSoundtrack && !video.ended)) sound.hidden = true;
         if (!this.isConnected) return;
