@@ -24,8 +24,15 @@ export function viewCard(row,card,role='draft') {
   const {photo,...content}=card;
   return {templateVersion:1,...content,photoUrl:photo ? '/api/'+(role==='gift'?'gift/'+row.gift:'drafts/'+row.id)+'/photo?file='+photo : null};
 }
+// Keep existing orders and gifts intact, including their original attachments.
+export function textDraft(row) {
+  const card = {...row.card, wishes:wishes(row)};
+  delete card.photo;
+  delete card.photoInfo;
+  return card;
+}
 export function draftView(row) {
-  return {...viewCard(row,{...row.card,wishes:wishes(row)}),id:row.id, version:row.version,
+  return {...viewCard(row,textDraft(row)),id:row.id, version:row.version,
     inviteUrl:row.invite?'/join/'+row.invite:null, orderUrl:row.status?'/orders/'+row.id:null};
 }
 export async function orderView(row,db) {

@@ -129,8 +129,6 @@ function showWishes() {
 }
 function updatePreview() {
   if (!compactEditor.matches) renderCard(find("editor-preview"), { ...draft, ...fieldValues() });
-  find("remove-photo").hidden = !draft.photoUrl;
-  find("photo-label").textContent = draft.photoUrl ? "Заменить фото" : "Добавить фото";
 }
 // All draft writes run in order; each operation reads the latest server version at execution.
 function serialize(operation) {
@@ -168,8 +166,8 @@ function fillEditor() {
   find("group-panel").hidden = !team;
   textField.required = !team;
   fields.signature.required = !team;
-  document.querySelector("label[for=greeting-text]").textContent = (team ? "Твои слова (необязательно)" : "Поздравление") + " · до 120 знаков";
-  document.querySelector("label[for=signature]").textContent = (team ? "Твоя подпись" : "Подпись") + " · до 30 знаков";
+  document.querySelector("label[for=greeting-text] span").textContent = (team ? "Твои слова (необязательно)" : "Поздравление");
+  document.querySelector("label[for=signature] span").textContent = (team ? "Твоя подпись" : "Подпись");
   showWishes();
   updatePreview();
   savedStatus("Черновик сохранён");
@@ -236,17 +234,6 @@ async function copyInvitation() {
     savedStatus("Выделили текст приглашения — скопируй его.");
   }
 }
-async function updatePhoto(file) {
-  await save();
-  await serialize(async () => {
-    const path = draftPath(draft.id);
-    draft = file
-      ? await api(path + "/photo?version=" + draft.version, {method:"POST", file})
-      : await api(path, {method:"PATCH", data:{version:draft.version, photoUrl:null}});
-    updatePreview();
-    savedStatus(file ? "Фото сохранено" : "Фото удалено");
-  });
-}
 function catalogUrl(edit) {
   const params = new URLSearchParams({mode:draft.mode, holiday:draft.holiday, selected:draft.theme});
   if (edit) {
@@ -298,7 +285,6 @@ const actions = {
   suggestion: showWritingQuestion,
   invite: copyInvitation,
   "refresh-wishes": refreshDraft,
-  "remove-photo": () => updatePhoto(null),
   retry: async () => {
     if (!conflict) return save();
     const latest = await api(draftPath(draft.id));
@@ -331,7 +317,7 @@ function validateText() {
   }
 }
 form.addEventListener("input", e => {
-  if (!draft || e.target === find("photo-input") || e.target === find("invite-copy")) return;
+  if (!draft || e.target === find("invite-copy")) return;
   if (draft.mode === "team") fields.signature.required = Boolean(textField.value.trim());
   validateText();
   updatePreview();
@@ -346,13 +332,6 @@ form.addEventListener("submit", e => {
     if (draft.mode === "team") await refreshDraft();
     showEditorStep("preview", true);
   }, e.submitter);
-});
-find("photo-input").addEventListener("change", event => {
-  const [file] = event.target.files;
-  if (file) run(async () => {
-    savedStatus("Сохраняем фото…");
-    try { await updatePhoto(file); } finally { event.target.value = ""; }
-  });
 });
 find("checkout-form").addEventListener("submit", event => {
   event.preventDefault();

@@ -84,7 +84,7 @@
         <section class="home-section home-count"><h2>Открыток создано</h2><strong id="card-total">2027</strong></section>
         <section class="home-section reviews"><div class="section-line"><h2>Отзывы <em>об открытках</em></h2><div class="paging"><button class="icon-button" type="button" data-review="-1" aria-label="Назад — отзывы"><svg aria-hidden="true"><use href="#icon-back"/></svg></button><button class="icon-button" type="button" data-review="1" aria-label="Вперёд — отзывы"><svg aria-hidden="true"><use href="#icon-next"/></svg></button></div></div>
           <figure aria-live="polite"><span class="stars" aria-label="5 из 5 звёзд">★★★★★</span><blockquote id="review-quote"></blockquote><figcaption id="review-author"></figcaption></figure><small>Примеры отзывов для предпросмотра</small></section>
-        <section class="home-section home-faq"><h2>Частые <em>вопросы</em></h2><div><details><summary>Можно посмотреть открытку до оплаты?</summary><p>Да. После редактора откроется предпросмотр. Можно вернуться, изменить текст и снова посмотреть открытку.</p></details><details><summary>Что можно добавить от себя?</summary><p>Имя получателя, своё поздравление, подпись и фотографию. Если трудно начать, в редакторе есть идеи для первых строк.</p></details><details><summary>Как отправить открытку?</summary><p>После оформления скопируйте ссылку и отправьте её в мессенджере или по электронной почте. Получатель откроет открытку в браузере.</p></details><details><summary>Как долго работает ссылка?</summary><p>Открытка доступна 90 дней после вручения.</p></details></div></section>
+        <section class="home-section home-faq"><h2>Частые <em>вопросы</em></h2><div><details><summary>Можно посмотреть открытку до оплаты?</summary><p>Да. После редактора откроется предпросмотр. Можно вернуться, изменить текст и снова посмотреть открытку.</p></details><details><summary>Что можно добавить от себя?</summary><p>Имя получателя, своё поздравление и подпись. Если трудно начать, в редакторе есть идеи для первых строк.</p></details><details><summary>Как отправить открытку?</summary><p>После оформления скопируйте ссылку и отправьте её в мессенджере или по электронной почте. Получатель откроет открытку в браузере.</p></details><details><summary>Как долго работает ссылка?</summary><p>Открытка доступна 90 дней после вручения.</p></details></div></section>
       </section>
 
       <!--picker-->
@@ -94,18 +94,14 @@
           <div class="editor-form">
             <h1 tabindex="-1">Напиши от души</h1>
             <form id="card-form">
-              <label for="recipient-name">Имя получателя · до 30 знаков</label>
+              <label for="recipient-name">Имя получателя <small>до 30 знаков</small></label>
               <input id="recipient-name" maxlength="30" autocomplete="off" placeholder="Например, Алёна" required>
-              <label for="greeting-text">Поздравление</label>
+              <label for="greeting-text"><span>Поздравление</span> <small>до 120 знаков</small></label>
               <textarea id="greeting-text" maxlength="120" rows="4" placeholder="Твои тёплые слова…" required></textarea>
               <button class="text-button suggestion-toggle" type="button" data-action="suggestion" aria-controls="writing-prompt">Нужна идея?</button>
               <p class="field-hint" id="writing-prompt" aria-live="polite" hidden></p>
-              <label for="signature">Подпись</label>
+              <label for="signature"><span>Подпись</span> <small>до 30 знаков</small></label>
               <input id="signature" maxlength="30" placeholder="От кого открытка" required>
-              <div class="editor-extras">
-                <label class="attach-photo" for="photo-input"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 4 3 3-4 5 6"/></svg><span id="photo-label">Добавить фото</span><input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label>
-                <button class="text-button" type="button" data-action="remove-photo" id="remove-photo" hidden>Убрать фото</button>
-              </div>
               <div class="group-panel" id="group-panel" hidden>
                 <label for="deadline">Когда собрать пожелания <span>(необязательно)</span></label>
                 <input type="date" id="deadline">

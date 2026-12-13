@@ -4,12 +4,11 @@ import { fitsHoliday, templateFor, upcomingHolidays } from '../public/templates.
 import { chooseEdition } from './catalog.mjs';
 import express from 'express';
 import { attributeDraft } from './analytics.mjs';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { dataDir,query,transaction } from './db.mjs';
 import { token, digest, fail, field, cardLimits, themes, holidays, offers, choose, event, authorize, active, viewCard,
-  draftView, orderView, version, readRow, read, withOwner, publish, queue } from './domain.mjs';
-import { cleanPhoto } from './media.mjs';
+  textDraft, draftView, orderView, version, readRow, read, withOwner, publish, queue } from './domain.mjs';
 
 export const api=express.Router();
 import { paymentMode, paymentUrl } from './robokassa.mjs';
@@ -80,34 +79,9 @@ api.patch('/drafts/:id', async(req,res)=>res.json(await withOwner(req,async(tx,r
   if(card.theme!==row.card.theme || card.holiday!==row.card.holiday || card.templateVersion!==row.card.templateVersion) {
     requireMatchingTemplate(templateFor(card.theme,card.templateVersion),card.holiday);
   }
-  if(req.body.photoUrl===null) card.photo=null;
   const result=await tx.query('UPDATE drafts SET last_activity=now(),card=$2,version=version+1 WHERE id=$1 RETURNING *',[row.id,JSON.stringify(card)]);
   return draftView(result.rows[0]);
 })));
-let processing=0;
-async function mediaJob(work) {
-  if(processing>=2) fail(429,'Обрабатываем другие файлы. Попробуйте ещё раз чуть позже.');
-  processing++;
-  try {return await work();}finally{processing--;}
-}
-api.post('/drafts/:id/photo',express.raw({type:()=>true,limit:'10mb'}),async(req,res)=>{
-  const row=await read('id',req.params.id); await authorize(row,req);
-  if(row.status) fail(409,'Для этой открытки уже создан заказ.');
-  const expected=Number(req.query.version);
-  version(row,expected);
-  if(!Buffer.isBuffer(req.body)) fail(400,'Выберите фотографию JPEG или PNG.');
-  let image;
-  try {image=await mediaJob(()=>cleanPhoto(req.body));}catch(e){if(e.status)throw e;fail(400,'Не удалось обработать фото. Выберите JPEG или PNG до 10 МБ.');}
-  const file=digest(image.bytes)+'.'+image.format;
-  res.json(await withOwner(req,async(tx,current)=>{
-    version(current,expected);
-    if(current.status) fail(409,'Для этой открытки уже создан заказ.');
-    await writeFile(path.join(directory,file),image.bytes);
-    const card={...current.card,photo:file,photoInfo:{width:image.width,height:image.height,format:image.format,bytes:image.bytes.length}};
-    const saved=await tx.query('UPDATE drafts SET last_activity=now(),card=$2,version=version+1 WHERE id=$1 RETURNING *',[current.id,JSON.stringify(card)]);
-    return draftView(saved.rows[0]);
-  }));
-});
 function requireActive(row) { if(!active(row)) fail(410,'Срок доступа к этой открытке закончился.'); }
 for(const resource of ['drafts','gift']) {
   api.get('/'+resource+'/:id/photo',async(req,res)=>{
@@ -149,7 +123,7 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
     Object.assign(row,{email,amount,payment_mode:paymentMode});
     await tx.query(`UPDATE drafts SET payment_mode=$5,last_activity=now(),status='pending',email=$2,
       approved=$3,amount=$4,buyer_hash=$6,promo_code=$7,version=version+1 WHERE id=$1`,
-      [row.id,email,JSON.stringify({...row.card,wishes:draftView(row).wishes}),amount,paymentMode,digest(email),code ?? null])
+      [row.id,email,JSON.stringify(textDraft(row)),amount,paymentMode,digest(email),code ?? null])
       .catch(handlePromoConflict);
     await event(tx,'checkout',row.id);
   }

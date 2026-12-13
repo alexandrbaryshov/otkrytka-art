@@ -1,3 +1,4 @@
+import { createOrbit } from './orbit.js';
 import { position } from './picker-layout.js';
 
 function respondToWheel(element, axis, shift) {
@@ -201,7 +202,7 @@ function picker(track, vertical) {
       const poster = item.querySelector('img')?.cloneNode();
       if (poster) {
         poster.className = 'demo-poster';
-        view.querySelector('#demo-card').append(poster);
+        view.querySelector('#demo-card').append(poster, createOrbit(view, true));
       }
       view.querySelector('button').onclick = () => history.back();
       view.oncancel = event => {

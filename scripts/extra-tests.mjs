@@ -25,3 +25,17 @@ test('A sanitized photo preserves rendered pixels and removes private metadata',
   assert.ok(result.bytes.length<=input.length);
   await assert.rejects(cleanPhoto(Buffer.from('no image')));
 });
+
+test('The editor accepts only text and retains the photo on an existing gift',async()=>{
+  const response=await fetch(base+'/api/drafts/example/photo',{method:'POST',headers:{'Content-Type':'image/png'},body:'image'});
+  assert.equal(response.status,415);
+  // This test worker must not open the running HTTP server's PGlite database.
+  process.env.DATA_DIR += '/legacy-card-test';
+  const {textDraft,draftView,viewCard}=await import('../server/domain.mjs');
+  const {closeDb}=await import('../server/db.mjs');
+  await closeDb();
+  const row={id:'old',gift:'published',wishes:[],card:{message:'С праздником!',photo:'legacy.png',photoInfo:{width:100}}};
+  assert.deepEqual(textDraft(row),{message:'С праздником!',wishes:[]});
+  assert.equal(draftView(row).photoUrl,null);
+  assert.equal(viewCard(row,row.card,'gift').photoUrl,'/api/gift/published/photo?file=legacy.png');
+});

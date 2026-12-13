@@ -1,5 +1,6 @@
+import { createOrbit } from './orbit.js';
 import { occasions } from './occasions.js';
-import { birthdaySceneFor, catalog, featured, newYearSceneFor } from './templates.js';
+import { birthdayMusic, birthdaySceneFor, catalog, featured, newYearSceneFor } from './templates.js';
 
 const byId = id => document.getElementById(id);
 const reviews = [
@@ -70,14 +71,19 @@ function featuredGallery(listedThemes, createDraft) {
     poster.alt = label;
     poster.src = available?.coverImage || image;
     player.replaceChildren(poster);
+    const orbit = createOrbit(player, true);
+    player.append(orbit);
     if (history.state?.featured !== index) history.pushState({featured:index}, '');
     dialog.showModal();
     // Unlock both audio sources in the tap handler before loading the player.
     let media;
-    if (available?.kind === 'paper' && !reduced.matches) {
-      media = new Audio(available.music);
+    const music = available?.music || (available?.kind === 'film' && holiday === 'birthday' && birthdayMusic[theme]);
+    if (music && !reduced.matches) {
+      media = new Audio(music);
       media.play().catch(() => {});
       media.pause();
+    }
+    if (media && available.video) {
       const film = media.filmVideo = document.createElement('video');
       film.playsInline = true;
       film.src = available.video;
@@ -89,6 +95,7 @@ function featuredGallery(listedThemes, createDraft) {
       const [module] = await Promise.all([import('./player.js'), playerStyles()]);
       renderCard = module.renderCard;
     } catch {
+      orbit.remove();
       if (poster.isConnected) {
         error.textContent = 'Не удалось загрузить анимацию. Проверьте подключение и откройте пример ещё раз.';
         error.hidden = false;

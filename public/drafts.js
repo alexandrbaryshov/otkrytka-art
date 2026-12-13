@@ -3,10 +3,10 @@ const createPath = id => "/create/" + encodeURIComponent(id);
 function remember(key, value) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Browser storage is optional. */ }
 }
-async function api(path, { method = "GET", data, file } = {}) {
+async function api(path, { method = "GET", data } = {}) {
   let response;
   try {
-    response = await fetch(path, { method, cache: "no-store", headers: data ? {"Content-Type":"application/json"} : file ? {"Content-Type":file.type} : {}, body: data ? JSON.stringify(data) : file });
+    response = await fetch(path, { method, cache: "no-store", headers: data ? {"Content-Type":"application/json"} : {}, body: data ? JSON.stringify(data) : undefined });
   } catch {
     throw new Error("Нет связи. Проверь подключение и повтори.");
   }

@@ -54,7 +54,7 @@ app.use('/api',(req,_res,next)=>{
     const origin=req.get('origin');
     const expected=process.env.PUBLIC_ORIGIN || req.protocol+'://'+req.get('host');
     if(req.get('sec-fetch-site')==='cross-site' || (origin && origin!==expected)) fail(403,'Откройте страницу сайта заново.');
-    if (!req.is('application/json') && !(req.path.endsWith('/photo') && req.is('image/*'))) fail(415,'Неподдерживаемый тип данных.');
+    if (!req.is('application/json')) fail(415,'Неподдерживаемый тип данных.');
   }
   next();
 },express.json({limit:'24kb'}));

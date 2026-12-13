@@ -196,7 +196,9 @@ class BirthdayFilm extends HTMLElement {
     if (!motion.matches) {
       this.audio.currentTime = 0;
       this.sound.hidden = false;
-      this.audio.play().catch(() => this.updateMusic());
+      this.audio.preload = 'auto';
+      if (this.beforeOpen) this.audio.play().catch(() => {});
+      this.audio.pause();
       this.updateMusic();
     }
 
@@ -237,7 +239,8 @@ class BirthdayFilm extends HTMLElement {
         const elapsed = this.audio.currentTime * 1000 || performance.now() - started;
         const delay = Math.max(1400, this.scene.duration - elapsed);
         this.revealTimer = setTimeout(() => this.showMessage(document.activeElement === this.skip), delay);
-      });
+      }, this.audio);
+      this.updateMusic();
     } finally {
       this.play.disabled = false;
     }
@@ -268,11 +271,11 @@ class BirthdayFilm extends HTMLElement {
   }
 
   updateMusic() {
-    this.sound.textContent = this.audio.paused || this.audio.muted ? 'Включить музыку' : 'Выключить музыку';
+    this.sound.textContent = (this.audio.paused && !this.closeFilm) || this.audio.muted ? 'Включить музыку' : 'Выключить музыку';
   }
 
   toggleMusic() {
-    if (this.audio.paused) {
+    if (this.audio.paused && !this.closeFilm) {
       this.audio.muted = false;
       this.audio.play().catch(() => this.updateMusic());
     } else {

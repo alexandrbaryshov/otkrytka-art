@@ -29,7 +29,6 @@ function draw() {
   get('withdraw').disabled = saving || active.edition === null;
   const card = { theme:active.id, templateVersion:version, holiday:'birthday', name:'Алёна', mode:team?'team':'personal',
     message:'Пусть этот год принесёт новые встречи и добрые новости!', signature:'Маша',
-    photoUrl:get('with-photo').checked ? '/assets/shared/envelope.webp' : null,
     wishes:team?[{message:'Как здорово, что мы работаем вместе. С днём рождения!',signature:'Коллеги'}]:[] };
   renderCard(get('sample'),card);
 }
@@ -70,7 +69,7 @@ async function publish(edition) {
 get('edition-form').addEventListener('submit',event=>{event.preventDefault(); publish(Number(get('edition').value));});
 get('withdraw').addEventListener('click',()=>publish(null));
 get('design').addEventListener('change',selectDesign);
-for (const id of ['format','with-photo','edition']) get(id).addEventListener('change',draw);
+for (const id of ['format','edition']) get(id).addEventListener('change',draw);
 get('retry').addEventListener('click',start);
 get('login-form').addEventListener('submit',async event=>{
   event.preventDefault();

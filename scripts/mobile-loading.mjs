@@ -1,8 +1,10 @@
+import { checkFilmInterruption } from './film-interruption.mjs';
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 
 export async function checkMobileLoading(browser, base) {
   const mobile = { baseURL:base.origin, viewport:{width:390,height:844}, isMobile:true, hasTouch:true, locale:'ru-RU' };
+  await checkFilmInterruption(browser, mobile);
   await checkGoatAudio(browser, mobile);
   await checkFilm4G(browser, mobile, '/catalog/funny?holiday=birthday');
   for (const theme of ['fire-goat', 'anime']) {
@@ -127,6 +129,8 @@ export async function checkMobileLoading(browser, base) {
     }, {times:1});
     await page.locator('#theme-next').tap();
     await expect(viewer.locator('.demo-poster')).toBeVisible();
+    await expect(viewer.locator('.loading-orbit svg')).toHaveCount(3);
+    await expect(viewer.locator('.demo-poster')).toHaveCSS('filter', /blur\(7px\)/);
     await viewer.locator('.preview-back').tap();
     await expect(viewer).toHaveCount(0);
     resume();
@@ -189,9 +193,13 @@ export async function checkFilm4G(browser, mobile, url) {
     await demo.evaluate(root => {
       root.addEventListener('click', () => { root.start = performance.now(); }, {once:true, capture:true});
       root.waits = 0;
-      root.addEventListener('playing', e => {
-        if (e.target.tagName === 'VIDEO') root.playing ??= performance.now();
-      }, true);
+      // A zero-rate playing event only primes the download.
+      const markStart = ({target}) => {
+        if (target.tagName === 'VIDEO' && target.playbackRate && !target.paused && target.readyState >= 3)
+          root.playing ??= performance.now();
+      };
+      root.addEventListener('playing', markStart, true);
+      root.addEventListener('ratechange', markStart, true);
       root.addEventListener('waiting', e => {
         if (root.playing && e.target.tagName === 'VIDEO') root.waits++;
       }, true);

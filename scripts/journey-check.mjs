@@ -71,6 +71,8 @@ export async function checkMobileJourney(browser, base) {
 
     // Switch the design immediately after typing, without waiting for autosave.
     const greeting = 'Пусть дома будет тепло и уютно!';
+    await expect(page.locator('#card-form input[type=file]')).toHaveCount(0);
+    await expect(page.locator('#card-form label small')).toHaveText(['до 30 знаков','до 120 знаков','до 30 знаков']);
     await page.locator('#recipient-name').fill('Варя');
     await page.locator('#signature').fill('Катя');
     await page.locator('#greeting-text').fill(greeting);
