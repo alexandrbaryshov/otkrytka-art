@@ -89,6 +89,8 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await expect(example.getByText('С любовью, Света')).toBeVisible({timeout:60000});
     await example.getByRole('button', {name:'Назад'}).click();
     await expect(example).toHaveCount(0);
+    // Closing the dialog schedules history.back() after it disappears.
+    await author.waitForFunction(() => history.state?.featured === undefined);
     if (team) await author.goto('/?mode=team&view=holiday');
     else await chooseMode.click();
     await author.locator('[data-action="holiday-next"]').click();
@@ -101,6 +103,11 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await author.locator('#cards-track').focus();
     await author.keyboard.press('ArrowLeft');
     await expect(selection).toHaveText(first);
+    if (gatsby || funny) {
+      await author.keyboard.press('ArrowLeft');
+      await expect(selection).toHaveText('Бумажный торт');
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/paper-cake/cover.webp');
+    }
     if (gatsby) {
       await author.keyboard.press('ArrowLeft');
       await author.keyboard.press('ArrowLeft');

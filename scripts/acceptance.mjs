@@ -207,3 +207,16 @@ test('An idea earns one three-month discount across simultaneous checkouts',asyn
   assert.equal((await success(await author(api(discounted.orderUrl)))).amount,79.2);
   assert.equal((await submitIdea()).code,null);
 });
+
+test('Greeting fields accept their exact limit and reject excess input', async () => {
+  const author = browser();
+  const {route, updated} = await newDraft(author, 'personal');
+  let version = updated.version;
+  for (const [key, length] of Object.entries({name:30, message:120, signature:30})) {
+    const value = 'Я'.repeat(length);
+    const result = await success(await author(route, 'PATCH', {version, [key]:value}));
+    version = result.version;
+    assert.equal(result[key], value);
+    assert.equal((await author(route, 'PATCH', {version, [key]:value+'а'})).status, 400);
+  }
+});

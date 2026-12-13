@@ -8,6 +8,21 @@ export async function checkMobileLoading(browser, base) {
   for (const theme of ['fire-goat', 'anime']) {
     await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
   }
+  const cake = await browser.newPage({...mobile,javaScriptEnabled:false});
+  try {
+    await cake.goto('/catalog?mode=personal&holiday=birthday&selected=paper-cake');
+    const image = cake.locator('.is-current[data-id="paper-cake"] .cover-image');
+    await expect(image).toBeVisible();
+    for (const [width,height] of [[390,844],[1366,768]]) {
+      await cake.setViewportSize({width,height});
+      assert.ok(await image.evaluate(img => {
+        const frame = img.parentElement;
+        return img.naturalWidth*4===img.naturalHeight*3 && img.naturalWidth>0 &&
+          img.offsetWidth===frame.clientWidth && img.offsetHeight===frame.clientHeight &&
+          getComputedStyle(img).objectFit==='cover';
+      }), 'Paper cake cover must fill the frame');
+    }
+  } finally { await cake.close(); }
   const path = '/catalog?mode=personal&holiday=christmas';
   const current = '#cards-track .is-current img';
   const plain = await browser.newPage({...mobile,javaScriptEnabled:false});

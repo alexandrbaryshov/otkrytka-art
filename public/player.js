@@ -12,6 +12,21 @@ export function renderCard(target, card, options) {
   const holiday = holidays.find(item => item.id === card.holiday);
   const theme = templateFor(card.theme, card.templateVersion);
   const film = holidayFilmFor(theme, card.holiday);
+
+  if (theme?.birthdayScene?.kind === 'cake' && card.holiday === 'birthday') {
+    const current=target.querySelector('paper-cake');
+    if(!options && current?.update){current.update(card);return;}
+    const slot=document.createElement('div');
+    target.replaceChildren(slot);
+    import('./paper-cake.js').then(({mount})=>{
+      if(slot.parentNode===target) return mount(slot,card,options||{},fillPostcardMessage);
+    }).catch(error=>{
+      console.error(error);
+      fillPostcardMessage(slot,card);
+      options?.afterReveal?.();
+    });
+    return;
+  }
   if (film) {
     renderOwlNewYear(target, card, film, options);
     return;

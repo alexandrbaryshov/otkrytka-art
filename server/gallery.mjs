@@ -75,7 +75,7 @@ function art(theme, holiday) {
   const cover = birthday || newYear || theme;
   const paper = isPaperBirthday(theme,holiday);
   const variant = newYear ? 'soviet-new-year' : theme.christmasScene ? 'christmas-watercolor'
-    : theme.weddingScene ? 'wedding-film' : paper ? 'paper-birthday' : birthday &&
+    : theme.weddingScene ? 'wedding-film' : birthday?.kind === 'cake' ? 'paper-cake' : paper ? 'paper-birthday' : birthday &&
       ({handmade:'paper-birthday-film',anime:'anime-birthday',soviet:'soviet-birthday',hero:'gatsby-birthday',funny:'funny-birthday'})[theme.id];
   return {cover, paper, variant};
 }

@@ -7,7 +7,7 @@ import { attributeDraft } from './analytics.mjs';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { dataDir,query,transaction } from './db.mjs';
-import { token, digest, fail, field, themes, holidays, offers, choose, event, authorize, active, viewCard,
+import { token, digest, fail, field, cardLimits, themes, holidays, offers, choose, event, authorize, active, viewCard,
   draftView, orderView, version, readRow, read, withOwner, publish, queue } from './domain.mjs';
 import { cleanPhoto } from './media.mjs';
 
@@ -61,7 +61,7 @@ function editable(req,row) {
 api.patch('/drafts/:id', async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   editable(req,row);
   const card={...row.card};
-  for(const [key,max] of Object.entries({name:70,message:1000,signature:70})) {
+  for(const [key,max] of Object.entries(cardLimits)) {
     if(key in req.body) card[key]=field(req.body[key],max);
   }
   if('deadline' in req.body) {
@@ -131,7 +131,7 @@ api.post('/join/:id',async(req,res)=>res.json(await transaction(async tx=>{
   if(row.wishes.some(w=>w.key===key)) return {ok:true};
   if(row.gift || row.refunded_at) fail(410,'Сбор завершён.');
   if(row.wishes.length>=200) fail(409,'В этой открытке уже 200 пожеланий.');
-  const wish={signature:field(req.body.signature,70,true),message:field(req.body.message,1000,true),key};
+  const wish={signature:field(req.body.signature,cardLimits.signature,true),message:field(req.body.message,cardLimits.message,true),key};
   await tx.query('UPDATE drafts SET last_activity=now(),wishes=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify([...row.wishes,wish])]);
   await event(tx,'wish',row.id);return {ok:true};
 })));
@@ -200,7 +200,8 @@ api.post('/orders/:id/hand',async(req,res)=>res.json(await withOwner(req,async(t
 api.post('/orders/:id/edit',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   if(row.card.mode!=='personal' || !active(row) || row.opened_at) fail(409,'Открытка уже открыта или срок доступа завершён.');
   version(row,req.body.version);
-  const card={...row.publication,name:field(req.body.name,70,true),message:field(req.body.message,1000,true)};
+  const card={...row.publication,name:req.body.name===row.publication.name ? row.publication.name : field(req.body.name,cardLimits.name,true),
+    message:req.body.message===row.publication.message ? row.publication.message : field(req.body.message,cardLimits.message,true)};
   await tx.query('UPDATE drafts SET last_activity=now(),publication=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify(card)]);
   return {ok:true};
 })));

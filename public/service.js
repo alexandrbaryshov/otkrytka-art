@@ -471,7 +471,7 @@ async function join() {
   const title = heading('Добавьте своё пожелание', 'Собираем открытку для ' + (info.name ? '«' + info.name + '»' : 'близкого человека') + (holiday ? ' к празднику «' + holiday.label + '».' : '.'));
   const form = element('form', '', 'service-form');
   if (info.deadline) form.append(element('p', 'Организатор ждёт слова к ' + prettyDate(info.deadline) + '.', 'service-help'));
-  const message = formField(form, 'Ваше пожелание', 'message', { multiline: true, maxLength: 1000 });
+  const message = formField(form, 'Ваше пожелание', 'message', { multiline: true, maxLength: 120 });
   const hints = {
     birthday: 'Что у вас однажды получилось особенно хорошо вместе?',
     'new-year': 'Какой общий момент этого года хочется запомнить?',
@@ -479,7 +479,7 @@ async function join() {
     anniversary: 'Какой день вместе вы помните до сих пор?',
   };
   form.append(element('p', hints[info.holiday] || 'Какой общий момент вы вспоминаете с улыбкой?', 'service-help'));
-  const signature = formField(form, 'Как вас подписать?', 'signature', { maxLength: 70, autocomplete: 'name' });
+  const signature = formField(form, 'Как вас подписать?', 'signature', { maxLength: 30, autocomplete: 'name' });
   let submissionKey = key();
   form.addEventListener('input', () => { submissionKey = key(); });
   submit(form, 'Добавить пожелание', async () => {
@@ -539,8 +539,8 @@ function orderEdit(order, preview) {
   const details = document.createElement('details');
   details.append(element('summary', 'Исправить имя или пожелание', 'disclosure-button'));
   const form = element('form', '', 'service-form');
-  const name = formField(form, 'Имя получателя', 'name', { maxLength: 70, value: order.card.name });
-  const message = formField(form, 'Пожелание', 'message', { multiline: true, maxLength: 1000, value: order.card.message });
+  const name = formField(form, 'Имя получателя', 'name', { maxLength: 30, value: order.card.name });
+  const message = formField(form, 'Пожелание', 'message', { multiline: true, maxLength: 120, value: order.card.message });
   const draft = () => ({ ...order.card, name: name.value.trim(), message: message.value.trim() });
   form.addEventListener('input', () => renderCard(preview, draft()));
   details.addEventListener('toggle', () => renderCard(preview, details.open ? draft() : order.card, {open: details.open}));

@@ -2,7 +2,7 @@ import { enqueueMail } from './mail.mjs';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { query, transaction } from './db.mjs';
-import { digest, fail, field, readRow, withOwner, version, event } from './domain.mjs';
+import { digest, fail, field, cardLimits, readRow, withOwner, version, event } from './domain.mjs';
 import { initStaff, staffAuth } from './staff-auth.mjs';
 
 export async function initSupport() {
@@ -81,9 +81,9 @@ support.post('/orders/:id/correct', async (req, res) => {
     const row = await order(req.params.id, tx, true);
     if (row.status !== 'paid' || row.refunded_at || (row.expires_at && new Date(row.expires_at) <= new Date())) fail(409, 'Заказ закрыт для исправлений.');
     version(row, req.body.version);
-    const name = field(req.body.name, 70, true);
-    const message = field(req.body.message, 1000, row.card.mode === 'personal');
     const current = row.publication || row.approved;
+    const name = req.body.name === current.name ? current.name : field(req.body.name, cardLimits.name, true);
+    const message = req.body.message === current.message ? current.message : field(req.body.message, cardLimits.message, row.card.mode === 'personal');
     if (current.name === name && current.message === message) fail(400, 'Текст и имя уже совпадают.');
     await consumeProof(tx, row, 'correction', req.body);
     await audit(tx, req, 'correction', {name: current.name, message: current.message}, {name, message});

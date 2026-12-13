@@ -13,6 +13,7 @@ test('The initial HTML contains the chosen carousel and usable links before scri
     ['christmas','christmas-fairy-tale','christmas/christmas-fairy-tale.webp'],
     ['new-year','fire-goat','new-year/fire-goat/cover.webp'],
     ['new-year','anime','new-year/anime/anime-new-year.webp'],
+    ['birthday','paper-cake','birthday/paper-cake/cover.webp'],
     ['birthday','anime','birthday/anime/anime-birthday-cover.webp'],
     ['wedding','wedding-cats','wedding/cats/cover.webp'],
   ]) {

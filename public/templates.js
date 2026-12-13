@@ -425,6 +425,13 @@ designs['wedding-barbie'] = {
   },
 };
 
+
+const cakeCover='/assets/cards/birthday/paper-cake/cover.webp';
+designs['paper-cake']={published:1,versions:{1:{
+ id:'paper-cake',version:1,holiday:'birthday',palette:'handmade',
+ label:'Бумажный торт',caption:'Бумажный торт',preview:'',coverImage:cakeCover,
+ birthdayScene:{kind:'cake',caption:'Бумажный торт',coverImage:cakeCover}
+}}};
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {

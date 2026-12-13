@@ -168,8 +168,8 @@ function fillEditor() {
   find("group-panel").hidden = !team;
   textField.required = !team;
   fields.signature.required = !team;
-  document.querySelector("label[for=greeting-text]").textContent = team ? "Твои слова (необязательно)" : "Поздравление";
-  document.querySelector("label[for=signature]").textContent = team ? "Твоя подпись" : "Подпись";
+  document.querySelector("label[for=greeting-text]").textContent = (team ? "Твои слова (необязательно)" : "Поздравление") + " · до 120 знаков";
+  document.querySelector("label[for=signature]").textContent = (team ? "Твоя подпись" : "Подпись") + " · до 30 знаков";
   showWishes();
   updatePreview();
   savedStatus("Черновик сохранён");
@@ -197,7 +197,7 @@ function showEditorStep(step, push = false) {
     if (step === "preview") {
       const scene = birthdaySceneFor(templateFor(draft.theme, draft.templateVersion), draft.holiday);
       const playFirst = scene && (draft.theme === "soviet" || scene.kind === 'film');
-      renderCard(find("finished-card"), draft, playFirst ? { open: false } : undefined);
+      renderCard(find("finished-card"), draft, scene?.kind === 'cake' ? { playOnMount:true } : playFirst ? { open: false } : undefined);
     }
     const disabled = config.payments === "disabled" || upcomingHolidays.has(draft.holiday);
     find("preview-note").textContent = config.payments === "disabled" ? "Черновик сохранён. Приём оплаты откроется после активации магазина." : disabled ? "Черновик сохранён. Продажи ещё не открыты." : hasTestBilling() ? "Пробное оформление заказа. Деньги не списываются." : "90 дней доступа по ссылке со дня вручения.";
