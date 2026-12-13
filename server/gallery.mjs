@@ -84,7 +84,7 @@ function card(theme, holiday, index, p, open, previous) {
   const {cover,paper,variant} = art(theme,holiday);
   const film = holidayFilmFor(theme, holiday);
   const music = film?.music || (holiday === 'birthday' && !paper && birthdayMusic[theme.id]);
-  const media = music ? ' data-music="'+music+'"' : film ? ' data-video="'+film.video+'"' : '';
+  const media = film?.kind === 'paper' ? ' data-music="'+music+'" data-video="'+film.video+'"' : music ? ' data-music="'+music+'"' : film ? ' data-video="'+film.video+'"' : '';
   const current = !p.offset;
   const image = cover.coverImage;
   const near = Math.abs(p.offset) <= 1;

@@ -72,6 +72,18 @@ function featuredGallery(listedThemes, createDraft) {
     player.replaceChildren(poster);
     if (history.state?.featured !== index) history.pushState({featured:index}, '');
     dialog.showModal();
+    // Unlock both audio sources in the tap handler before loading the player.
+    let media;
+    if (available?.kind === 'paper' && !reduced.matches) {
+      media = new Audio(available.music);
+      media.play().catch(() => {});
+      media.pause();
+      const film = media.filmVideo = document.createElement('video');
+      film.playsInline = true;
+      film.src = available.video;
+      film.play().catch(() => {});
+      film.pause();
+    }
     let renderCard;
     try {
       const [module] = await Promise.all([import('./player.js'), playerStyles()]);
@@ -87,7 +99,7 @@ function featuredGallery(listedThemes, createDraft) {
     const message = holiday === 'birthday'
       ? 'С днём рождения! Желаю тебе здоровья, смелости для новых затей и побольше вечеров, когда все свои за одним столом.'
       : 'С Новым годом! Пусть дома пахнет мандаринами, в гости чаще приходят друзья, а самое заветное желание обязательно сбудется.';
-    renderCard(player, {...sample, name:'Саша', message, signature:'С любовью, Света', wishes:[]}, {open:false, playOnMount:true});
+    renderCard(player, {...sample, name:'Саша', message, signature:'С любовью, Света', wishes:[]}, {open:false, playOnMount:true, media});
   }
 
   const track = byId('featured-cards');

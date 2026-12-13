@@ -410,11 +410,35 @@ async function checkFeaturedDrafts() {
     await page.goto('/catalog?mode=personal&view=sample&theme=handmade&holiday=new-year');
     const paper = page.locator('#demo-card owl-new-year');
     await paper.getByRole('button', {name:'Открыть открытку'}).click();
+    const bothTracks = card => [card.querySelector('video'), card.audio].every(track =>
+      !track.muted && !track.paused && track.currentTime > .1);
+    await expect.poll(() => paper.evaluate(bothTracks)).toBe(true);
     await expect(paper.getByRole('button')).toHaveCount(1);
     await expect(paper.locator('.new-year-message')).toBeVisible({timeout:30000});
     await paper.getByRole('button', {name:'Включить заново'}).click();
     await expect(paper.locator('.new-year-message')).toBeHidden();
     await expect.poll(() => paper.locator('video').evaluate(v => v.currentTime)).toBeGreaterThan(.1);
+    await page.goto('/catalog?mode=personal&holiday=new-year&selected=handmade');
+    await page.click('#theme-next');
+    await expect.poll(() => page.locator('#catalog-preview owl-new-year').evaluate(bothTracks)).toBe(true);
+    await page.goto('/catalog?mode=personal&holiday=birthday&selected=paper-cake');
+    await page.route('**/caveat.woff2*', async route => {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const original = proto.fillText;
+      window.cakeText = [];
+      proto.fillText = function(...args) {
+        if (this.globalAlpha > 0 && this.canvas.closest('paper-cake')) window.cakeText.push(args[0]);
+        return original.apply(this, args);
+      };
+    });
+    await page.click('#theme-next');
+    await expect(page.locator('paper-cake button').first()).toHaveText('Пропустить');
+    assert.deepEqual(await page.evaluate(() => window.cakeText), []);
+    await page.unroute('**/caveat.woff2*');
     for (const [index,[theme,holiday]] of samples.entries()) {
       await page.goto('/');
       const cover = page.locator('#featured-cards button').nth(index + 2);

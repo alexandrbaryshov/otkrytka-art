@@ -231,6 +231,13 @@ function picker(track, vertical) {
         media.src = music || video;
         media.play().catch(() => {});
         media.pause();
+        if (music && video) {
+          const film = media.filmVideo = document.createElement('video');
+          film.playsInline = true;
+          film.src = video;
+          film.play().catch(() => {});
+          film.pause();
+        }
       }
       syncPreview(media);
     });

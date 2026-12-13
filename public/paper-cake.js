@@ -534,7 +534,7 @@ export async function mount(slot, card, options, fill) {
       slot.append(extras);
     }
     cancelAnimationFrame(redraw);
-    if (!playing) redraw = requestAnimationFrame(() => draw(10, text));
+    if (!playing && (!options.playOnMount || revealed)) redraw = requestAnimationFrame(() => draw(10, text));
   };
   view.update(card);
   next.onclick = () => {
@@ -593,9 +593,10 @@ export async function mount(slot, card, options, fill) {
     showPage(0);
     playing = true;
     play.textContent = 'Пропустить';
+    draw(0, text);
     begin = performance.now();
     startMusic();
-    let last = -1;
+    let last = 0;
     function tick(now) {
       if (!view.isConnected || !view.getClientRects().length || view.closest('dialog:not([open])'))
         return stop();

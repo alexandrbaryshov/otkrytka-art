@@ -22,11 +22,11 @@ class OwlNewYear extends HTMLElement {
     this.setAttribute('role', 'article');
     this.setAttribute('aria-label', scene.label);
 
-    const video = !scene.music && media ? media : document.createElement('video');
+    const video = !scene.music && media ? media : media?.filmVideo || document.createElement('video');
     video.poster = scene.coverImage;
     video.playsInline = true;
     video.preload = 'none';
-    video.muted = scene.mixedSoundtrack || gatsby || Boolean(demo && scene.music);
+    video.muted = scene.mixedSoundtrack || gatsby || Boolean(demo && !paper && scene.music);
     video.setAttribute('aria-label', scene.label);
     this.audio = media || (scene.music ? new Audio(scene.music) : video);
     this.audio.preload = 'none';
