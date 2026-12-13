@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 export async function checkMobileLoading(browser, base) {
   const mobile = { baseURL:base.origin, viewport:{width:390,height:844}, isMobile:true, hasTouch:true, locale:'ru-RU' };
   await checkGoatAudio(browser, mobile);
+  await checkFilm4G(browser, mobile, '/catalog/funny?holiday=birthday');
   for (const theme of ['fire-goat', 'anime']) {
     await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
   }
@@ -155,7 +156,7 @@ export async function checkMobileLoading(browser, base) {
 }
 
 // A fresh context per example prevents previous catalogue visits warming the cache.
-async function checkFilm4G(browser, mobile, url) {
+export async function checkFilm4G(browser, mobile, url) {
   const page = await browser.newPage(mobile);
   try {
     const cdp = await page.context().newCDPSession(page);
@@ -194,6 +195,15 @@ async function checkFilm4G(browser, mobile, url) {
     assert.ok(stats.startMs > 0 && stats.startMs < 3000);
     assert.equal(stats.waits, 0);
     assert.ok(Math.abs(stats.elapsedMs - stats.duration * 1000) < 500);
+    if (url.includes('/funny?')) {
+      const film = demo.locator('funny-birthday');
+      await expect(film.locator('.birthday-film-message')).toBeVisible();
+      assert.ok(await film.evaluate(el => !el.audio.paused && !el.audio.loop &&
+        Math.abs(el.audio.duration - 15) < .1 && Math.abs(el.audio.currentTime - 10) < 1));
+      await expect.poll(() => film.evaluate(el => el.audio.ended && el.audio.paused), {timeout:7500}).toBe(true);
+      await page.waitForTimeout(600);
+      assert.ok(await film.evaluate(el => el.audio.ended && el.audio.currentTime >= 14.9));
+    }
     if (url.includes('/fire-goat?')) {
       const delay = await demo.evaluate(async root => {
         const el = root.querySelector('owl-new-year');

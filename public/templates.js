@@ -125,9 +125,9 @@ funny.versions[3] = {
   version: 3,
   birthdayScene: {
     kind: 'film',
-    caption: 'В стиле шуточной открытки',
+    caption: 'В стиле Universal',
     preview: '',
-    coverImage: '/assets/cards/birthday/funny/funny-birthday-cover.webp',
+    coverImage: '/assets/cards/birthday/orbit/cover.webp',
   },
 };
 
@@ -452,7 +452,7 @@ export const birthdayMusic = {
   "soviet": "/assets/cards/birthday/soviet/soviet-birthday-music.mp3",
   "handmade": "/assets/cards/birthday/paper/paper-birthday-music.m4a",
   "hero": "/assets/cards/birthday/gatsby/gatsby-birthday-music.m4a",
-  "funny": "/assets/cards/birthday/funny/funny-birthday-music.m4a"
+  "funny": "/assets/cards/birthday/orbit/music.m4a"
 };
 
 export function birthdaySceneFor(template, holiday) {

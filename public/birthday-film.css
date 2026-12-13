@@ -110,7 +110,7 @@ hero-birthday .birthday-film-message .postcard-wish + .postcard-wish { border-co
 
 funny-birthday {
   width: min(100%, 24rem, 45svh);
-  color: #241739;
+  color: #fff6df;
 }
 
 funny-birthday .birthday-film-stage {
@@ -121,14 +121,14 @@ funny-birthday .birthday-film-stage {
 }
 
 funny-birthday .birthday-film-message {
-  inset: 41% 7% auto;
-  max-height: 58%;
-  background: #fff5e9f7;
+  inset: 77% 7% auto;
+  max-height: 39%;
+  background: #091733f5;
   border-color: #ce9d50;
   box-shadow: 0 .35rem 1.25rem #15102266;
 }
 
-funny-birthday .birthday-film-message .postcard-name { color: #593369; }
+funny-birthday .birthday-film-message .postcard-name { color: #ffdc89; }
 
 handmade-birthday-film {
   color: #542932;

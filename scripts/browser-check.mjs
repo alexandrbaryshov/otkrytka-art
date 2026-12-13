@@ -109,8 +109,8 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await inspect(author, 'gatsby-carousel');
     } else if (funny) {
       await author.keyboard.press('ArrowLeft');
-      await expect(selection).toHaveText('В стиле шуточной открытки');
-      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/funny/funny-birthday-cover.webp');
+      await expect(selection).toHaveText('В стиле Universal');
+      await expect(author.locator('.carousel-card.is-current .cover-image')).toHaveAttribute('src', '/assets/cards/birthday/orbit/cover.webp');
     } else if (!team) {
       await author.keyboard.press('ArrowRight');
       await expect(selection).toHaveText('В стиле аниме');
@@ -235,8 +235,8 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await expect(animation).toBeHidden();
     const audio = await film.evaluate(card => ({playing: !card.audio.paused, duration: card.audio.duration}));
     if (funny) {
-      assert.ok(!audio.playing && Math.abs(audio.duration - 31.5) < .15, 'The instrumental ends with the video');
-      await expect(film.getByAltText('Диско-шар и надпись «С днем рождения»')).toBeVisible();
+      assert.ok(audio.playing && Math.abs(audio.duration - 15) < .1, 'Music continues over the greeting');
+      await expect(film.getByAltText('Земля, салют и золотая надпись «С днём рождения!»')).toBeVisible();
       await inspect(guest, 'funny-gift');
     } else if (gatsby) {
       assert.ok(!audio.playing && Math.abs(audio.duration - 15) < .05, 'The Gatsby song plays for the 15-second show');

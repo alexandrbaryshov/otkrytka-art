@@ -39,12 +39,11 @@ const scenes = {
     stopMusicOnReveal: true,
   },
   funny: {
-    label: 'В стиле шуточной открытки',
-    ending: '/assets/cards/birthday/funny/funny-birthday-ending.webp',
-    video: '/assets/cards/birthday/funny/funny-birthday.mp4',
+    label: 'В стиле Universal',
+    ending: '/assets/cards/birthday/orbit/cover.webp',
+    video: '/assets/cards/birthday/orbit/orbit.mp4',
     music: birthdayMusic.funny,
-    endingDescription: 'Диско-шар и надпись «С днем рождения»',
-    stopMusicOnReveal: true,
+    endingDescription: 'Земля, салют и золотая надпись «С днём рождения!»',
   },
 };
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
