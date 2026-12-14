@@ -16,7 +16,7 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
   let readyAt = 0;
   let slowStart = false;
   const preloadDeadline = performance.now() + 1800;
-  let syncing = false;
+  let prepared = false;
   let silent = !audio;
   function loading() {
     if (!loader || loader.parentNode) return;
@@ -73,6 +73,16 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     loader?.querySelector("img")?.remove();
     loader?.remove();
     loader?.classList.add("resuming");
+    if (!prepared && surface.message) {
+      prepared = true;
+      // Load the greeting fonts before the first visible frame.
+      for (const node of surface.message.querySelectorAll('.postcard-name, .postcard-words, .postcard-sign')) {
+        const style = getComputedStyle(node);
+        const font = style.fontStyle + ' ' + style.fontWeight + ' 16px ' + style.fontFamily;
+        document.fonts.load(font, node.textContent).catch(() => {});
+      }
+      surface.ending?.decode().catch(() => {});
+    }
     if (!silent && audio.paused && !audio.ended) {
       if (Math.abs(audio.currentTime - video.currentTime) > .05 && canSeekMusic()) audio.currentTime = video.currentTime;
       audio.play().catch(error => {
@@ -86,7 +96,7 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     events.abort();
     loader?.remove();
     if (audio) {
-      audio.playbackRate = 1;
+      if (video.playbackRate !== 1) video.playbackRate = 1;
       if (!video.ended && (video.error || document.hidden)) audio.pause();
     }
     cancelAnimationFrame(frame);
@@ -112,19 +122,20 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     }
     if (!silent && !audio.paused && !video.paused && !audio.seeking && !audio.ended) {
       const drift = audio.currentTime - video.currentTime;
-      if (Math.abs(drift) > .095 && !syncing && canSeekMusic()) {
-        syncing = true;
-        audio.currentTime = video.currentTime;
-      } else {
-        if (Math.abs(drift) < .05) syncing = false;
-        const rate = Math.abs(drift) < .025 ? 1 : drift > 0 ? .97 : 1.03;
-        if (audio.playbackRate !== rate) audio.playbackRate = rate;
+      // Keep the soundtrack continuous. Correct the picture with hysteresis for noisy clocks.
+      const rate = video.playbackRate;
+      if (rate === 1 || rate === .97 || rate === 1.03) {
+        let next = rate;
+        if (drift > .06) next = 1.03;
+        else if (drift < -.06) next = .97;
+        else if (Math.abs(drift) < .02 || (rate - 1) * drift < 0) next = 1;
+        if (rate !== next) video.playbackRate = next;
       }
     }
     const remaining = video.duration - video.currentTime;
     const ratio = Number.isFinite(remaining) ? Math.min(1, Math.max(0, 1 - remaining)) : 0;
     const reveal = ratio * ratio * (3 - 2 * ratio);
-    surface.style.setProperty("--film-reveal", String(reveal));
+    if (!soundtrack || surface.inscription) surface.style.setProperty("--film-reveal", String(reveal));
     frame = requestAnimationFrame(update);
   }
   video.addEventListener("ended", close, { signal });
@@ -137,6 +148,7 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
   loading();
   video.addEventListener('playing', playing, {signal});
   video.addEventListener('waiting', () => {
+    if (video.ended || video.readyState >= 3) return;
     loading();
     audio?.pause();
   }, {signal});

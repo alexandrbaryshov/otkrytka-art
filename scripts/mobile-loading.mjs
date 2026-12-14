@@ -10,6 +10,7 @@ export async function checkMobileLoading(browser, base) {
   for (const theme of ['fire-goat', 'anime']) {
     await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
   }
+  await checkFilm4G(browser, mobile, '/catalog/funny?holiday=birthday', 1875000);
   const cake = await browser.newPage({...mobile,javaScriptEnabled:false});
   try {
     await cake.goto('/catalog?mode=personal&holiday=birthday&selected=paper-cake');
@@ -175,13 +176,13 @@ export async function checkMobileLoading(browser, base) {
 }
 
 // A fresh context per example prevents previous catalogue visits warming the cache.
-export async function checkFilm4G(browser, mobile, url) {
+export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200000) {
   const page = await browser.newPage(mobile);
   try {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', {
-      offline:false, latency:150, downloadThroughput:200000, uploadThroughput:95000, connectionType:'cellular4g',
+      offline:false, latency:150, downloadThroughput, uploadThroughput:95000, connectionType:'cellular4g',
     });
     const media = [];
     page.on('request', req => {
@@ -193,6 +194,14 @@ export async function checkFilm4G(browser, mobile, url) {
     await demo.evaluate(root => {
       root.addEventListener('click', () => { root.start = performance.now(); }, {once:true, capture:true});
       root.waits = 0;
+      const audio = root.querySelector('funny-birthday, owl-new-year').audio;
+      root.breaks = [];
+      audio.addEventListener('playing', () => { root.musicStart ??= performance.now(); });
+      for (const event of ['pause', 'waiting', 'seeking', 'ratechange']) {
+        audio.addEventListener(event, () => {
+          if (root.musicStart && !audio.ended) root.breaks.push(event);
+        });
+      }
       // A zero-rate playing event only primes the download.
       const markStart = ({target}) => {
         if (target.tagName === 'VIDEO' && target.playbackRate && !target.paused && target.readyState >= 3)
@@ -211,12 +220,15 @@ export async function checkFilm4G(browser, mobile, url) {
     await page.waitForFunction(() => document.querySelector('#demo-card').endTime, null, {timeout:16000});
     const stats = await demo.evaluate(root => {
       const video = root.querySelector('video');
-      return {startMs:Math.round(root.playing-root.start), waits:root.waits,
+      return {breaks:root.breaks, musicOffset:Math.round(root.musicStart-root.playing),
+        startMs:Math.round(root.playing-root.start), waits:root.waits,
         elapsedMs:Math.round(root.endTime-root.playing), duration:video.duration, src:video.currentSrc};
     });
-    console.log('Cold 4G', url, stats);
+    console.log('Cold 4G', url, downloadThroughput, stats);
     assert.ok(stats.startMs > 0 && stats.startMs < 3000);
     assert.equal(stats.waits, 0);
+    assert.deepEqual(stats.breaks, []);
+    assert.ok(Math.abs(stats.musicOffset) < 150);
     assert.ok(Math.abs(stats.elapsedMs - stats.duration * 1000) < 500);
     if (url.includes('/funny?')) {
       const film = demo.locator('funny-birthday');
@@ -239,6 +251,8 @@ export async function checkFilm4G(browser, mobile, url) {
       assert.ok(await demo.locator('owl-new-year').evaluate(el =>
         !el.audio.paused && Math.abs(el.audio.currentTime-11.5)<0.5 && Math.abs(el.audio.duration-15)<0.1));
     }
+    await page.waitForTimeout(1200);
+    assert.deepEqual(await demo.evaluate(root => root.breaks), []);
     const range = await page.request.get(stats.src, {headers:{Range:'bytes=0-8191'}});
     assert.equal(range.status(), 206);
     assert.ok((await range.body()).includes(Buffer.from('moov')), 'Missing faststart');
