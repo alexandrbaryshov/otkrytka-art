@@ -1,4 +1,5 @@
 import { renderCard } from './player.js';
+import { preloadBirthdayVideo } from './birthday-film.js';
 import { birthdayMusic, birthdaySceneFor, holidayFilmFor, isPaperBirthday, newYearSceneFor, templateFor } from './templates.js';
 
 const main = document.querySelector('#service');
@@ -360,9 +361,15 @@ function gift() {
     if (!reduced.matches && (music || film?.video)) {
       media = document.createElement(music ? 'audio' : 'video');
       media.playsInline = true;
+      if (birthday && music) {
+        media.birthdayVideo = preloadBirthdayVideo(giftTheme);
+        media.preload = 'none';
+      }
       media.src = music || film.video;
-      media.play().catch(() => {});
-      media.pause();
+      if (!media.birthdayVideo || CSS.supports('-webkit-touch-callout', 'none')) {
+        media.play().catch(() => {});
+        media.pause();
+      }
     }
     try {
       const gift = await api(base + '/open', {});
@@ -373,6 +380,10 @@ function gift() {
       cover.remove();
       opener.remove();
     } catch (error) {
+      if (media?.birthdayVideo) {
+        media.birthdayVideo.removeAttribute('src');
+        media.birthdayVideo.load();
+      }
       if ([404, 410].includes(error.status)) loadError(error);
       else say(error.message, true);
     }

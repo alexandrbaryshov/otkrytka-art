@@ -92,6 +92,15 @@ function cakeTitle(title) {
   return heading;
 }
 
+export function preloadBirthdayVideo(theme) {
+  const video = node('video', 'birthday-film-video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.src = scenes[theme].video;
+  return video;
+}
+
 class BirthdayFilm extends HTMLElement {
   setup(card, { beforeOpen, afterReveal, demo, media, open = !beforeOpen } = {}) {
     this.scene = scenes[card.theme];
@@ -108,11 +117,11 @@ class BirthdayFilm extends HTMLElement {
     this.ending = node('img', 'birthday-film-still');
     this.ending.src = this.scene.ending;
     this.ending.alt = this.scene.endingDescription;
-    this.video = node('video', 'birthday-film-video');
+    this.video = media?.birthdayVideo || node('video', 'birthday-film-video');
     this.video.poster = opening;
     this.video.muted = true;
     this.video.playsInline = true;
-    this.video.preload = 'none';
+    if (!media?.birthdayVideo) this.video.preload = 'none';
     this.video.setAttribute('aria-hidden', 'true');
     this.message = node('div', 'birthday-film-message');
     this.message.tabIndex = 0;

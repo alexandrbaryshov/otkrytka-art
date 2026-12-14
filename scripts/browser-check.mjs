@@ -1,4 +1,5 @@
 import { checkMobileLoading } from './mobile-loading.mjs';
+import { openColdGift, checkGiftPlayback } from './gift-loading.mjs';
 import { checkMobileJourney } from './journey-check.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -43,7 +44,7 @@ async function contribute(page, link, message, name) {
   await expect(page.getByRole('heading', {name: 'Ваши слова в открытке'})).toBeVisible();
 }
 
-async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anime') {
+async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anime', mbps) {
   const team = mode === 'team';
   const funny = design === 'funny';
   const gatsby = design === 'hero';
@@ -52,7 +53,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     permissions: ['clipboard-read', 'clipboard-write'], locale: 'ru-RU', baseURL: base.origin,
   };
   const authorContext = await browser.newContext(options);
-  const guestContext = await browser.newContext(options);
+  const guestContext = await browser.newContext(mbps ? {...options, isMobile:true, hasTouch:true} : options);
   const author = await authorContext.newPage();
   const guest = await guestContext.newPage();
   const errors = [];
@@ -77,8 +78,9 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await inspect(author, 'home');
     const caption = author.locator('#featured-caption');
     const selected = author.locator('#featured-cards button.current');
-    await selected.focus();
-    await author.keyboard.press('ArrowLeft');
+    await expect(author.locator('#featured-cards')).toHaveAttribute('data-ready','true');
+    await selected.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await selected.press('ArrowLeft');
     await expect(caption).toContainText('В стиле Гарри Поттера');
     await author.keyboard.press('ArrowRight');
     await expect(caption).toContainText('В стиле аниме');
@@ -216,20 +218,22 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await author.getByLabel('Ваш отзыв об открытке').fill('Получателю понравилось!');
     await author.getByRole('button',{name:'Отправить отзыв'}).click();
     await expect(author.getByText('Спасибо за отзыв!')).toBeVisible();
-    await guest.goto(gift);
+    if (mbps) await openColdGift(guest, gift, mbps);
+    else await guest.goto(gift);
     await expect(guest.getByText('Варя', {exact: true})).toHaveCount(0);
     if (team) await guest.emulateMedia({reducedMotion: 'no-preference'});
     const film = guest.locator(design + '-birthday');
     const animation = film.locator('video');
     const greeting = film.getByRole('region', {name: 'Поздравление'});
     const words = greeting.getByText('Спасибо за наши воскресные прогулки!', {exact: true});
-    await guest.getByRole('button', {name: 'Открыть открытку'}).click();
+    const opener = guest.getByRole('button', {name: 'Открыть открытку'});
+    if (mbps) await opener.tap();
+    else await opener.click();
     await expect(animation).toBeVisible();
     await expect.poll(() => animation.evaluate(video => video.currentTime)).toBeGreaterThan(.5);
     await expect(words).toBeHidden();
     if (funny) {
       await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
-      await animation.evaluate(video => { video.playbackRate = 4; });
     }
     if (gatsby) {
       await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
@@ -245,6 +249,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       assert.ok(audio.playing && Math.abs(audio.duration - 15) < .1, 'Music continues over the greeting');
       await expect(film.getByAltText('Земля, салют и золотая надпись «С днём рождения!»')).toBeVisible();
       await inspect(guest, 'funny-gift');
+      if (mbps) await checkGiftPlayback(film, mbps);
     } else if (gatsby) {
       assert.ok(!audio.playing && Math.abs(audio.duration - 15) < .05, 'The Gatsby song plays for the 15-second show');
       await expect(film.getByAltText('Тост Гэтсби и золотая надпись «С днем рождения!»')).toBeVisible();
@@ -479,13 +484,15 @@ async function checkFeaturedDrafts() {
 }
 
 try {
-  await checkMobileLoading(browser, base);
-  await checkMobileJourney(browser, base);
-  await checkFeaturedDrafts();
-  await check({width: 1440, height: 900}, 'personal');
-  await check({width: 390, height: 844}, 'team');
-  await check({width: 390, height: 844}, 'personal', 'funny');
-  await check({width: 390, height: 844}, 'personal', 'hero');
+  for (const mbps of [1.6, 16]) await check({width:390, height:844}, 'personal', 'funny', mbps);
+  if (!process.argv.includes('--gift-only')) {
+    await checkMobileLoading(browser, base);
+    await checkMobileJourney(browser, base);
+    await checkFeaturedDrafts();
+    await check({width: 1440, height: 900}, 'personal');
+    await check({width: 390, height: 844}, 'team');
+    await check({width: 390, height: 844}, 'personal', 'hero');
+  }
 } finally {
   await browser.close();
 }

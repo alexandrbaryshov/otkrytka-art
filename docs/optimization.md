@@ -98,6 +98,7 @@ npm run test:browser
 | --- | --- |
 | Серверная карусель, старые редакции и публикация | [gallery-tests.mjs](../scripts/gallery-tests.mjs), [catalog-tests.mjs](../scripts/catalog-tests.mjs) |
 | Сеть, отказ загрузки и размеры экрана | [mobile-loading.mjs](../scripts/mobile-loading.mjs) |
+| Первое открытие подарка на 1,6 и 16 Мбит/с, музыка и ответ автору | [gift-loading.mjs](../scripts/gift-loading.mjs) и [порядок запуска npm run test:gift](mobile.md#подарочная-ссылка-получателя) |
 | Навигация, покупка и вручение | [journey-check.mjs](../scripts/journey-check.mjs), [browser-check.mjs](../scripts/browser-check.mjs) |
 | Карта сайта, канонические адреса, разметка, кэш и приватность | [seo-tests.mjs](../scripts/seo-tests.mjs) |
 

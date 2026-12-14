@@ -31,6 +31,7 @@ try {
     });
   });
   const args=process.argv.includes('--browser')?['scripts/browser-check.mjs']:['--test','scripts/acceptance.mjs','scripts/*-tests.mjs'];
+  if (process.argv.includes('--browser') && process.argv.includes('--gift-only')) args.push('--gift-only');
   const run=spawn(process.execPath,args,{env:{...env,OTDUSHI_TEST_URL:url,TEST_OWNER_PASSWORD:password},stdio:'inherit'});
   const [code]=await once(run,'exit');
   process.exitCode=code??1;
