@@ -202,10 +202,23 @@ export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200
           if (root.musicStart && !audio.ended) root.breaks.push(event);
         });
       }
+      const video = root.querySelector('video');
+      let last = -1;
+      function trackFrame(now, frame) {
+        if (frame.mediaTime < last) root.breaks.push('frame rewind');
+        last = frame.mediaTime;
+        video.requestVideoFrameCallback(trackFrame);
+      }
+      video.requestVideoFrameCallback(trackFrame);
+      video.addEventListener('ratechange', () => {
+        if (root.playing && video.playbackRate !== 1) root.breaks.push('video rate');
+      });
       // A zero-rate playing event only primes the download.
       const markStart = ({target}) => {
-        if (target.tagName === 'VIDEO' && target.playbackRate && !target.paused && target.readyState >= 3)
-          root.playing ??= performance.now();
+        if (target.tagName === 'VIDEO' && target.playbackRate && !target.paused && target.readyState >= 3 && !root.playing) {
+          root.playing = performance.now();
+          root.bufferedFraction = target.buffered.end(0) / target.duration;
+        }
       };
       root.addEventListener('playing', markStart, true);
       root.addEventListener('ratechange', markStart, true);
@@ -220,12 +233,13 @@ export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200
     await page.waitForFunction(() => document.querySelector('#demo-card').endTime, null, {timeout:16000});
     const stats = await demo.evaluate(root => {
       const video = root.querySelector('video');
-      return {breaks:root.breaks, musicOffset:Math.round(root.musicStart-root.playing),
+      return {bufferedFraction:root.bufferedFraction, breaks:root.breaks, musicOffset:Math.round(root.musicStart-root.playing),
         startMs:Math.round(root.playing-root.start), waits:root.waits,
         elapsedMs:Math.round(root.endTime-root.playing), duration:video.duration, src:video.currentSrc};
     });
     console.log('Cold 4G', url, downloadThroughput, stats);
     assert.ok(stats.startMs > 0 && stats.startMs < 3000);
+    assert.ok(stats.bufferedFraction >= .4);
     assert.equal(stats.waits, 0);
     assert.deepEqual(stats.breaks, []);
     assert.ok(Math.abs(stats.musicOffset) < 150);

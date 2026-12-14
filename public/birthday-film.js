@@ -196,7 +196,7 @@ class BirthdayFilm extends HTMLElement {
     if (!motion.matches) {
       this.audio.currentTime = 0;
       this.sound.hidden = false;
-      this.audio.preload = 'auto';
+      this.audio.preload = 'none';
       if (this.beforeOpen) this.audio.play().catch(() => {});
       this.audio.pause();
       this.updateMusic();

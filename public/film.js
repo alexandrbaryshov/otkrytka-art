@@ -13,9 +13,7 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
   const loader = soundtrack ? createLoader(video) : null;
   let buffering = Boolean(loader);
   let held = false;
-  let readyAt = 0;
-  let slowStart = false;
-  const preloadDeadline = performance.now() + 1800;
+  let bufferedUntil = 0;
   let prepared = false;
   let silent = !audio;
   function loading() {
@@ -24,29 +22,30 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     video.parentNode.append(loader);
   }
   function resume() {
-    if (complete || video.ended || (!silent && audio.readyState < 3)) return;
+    if (complete || video.ended) return;
     if (buffering) {
-      const now = performance.now();
-      // Some mobile browsers only fetch metadata until play() is called.
-      if (video.readyState < 3 && now < preloadDeadline) return;
-      if (video.readyState >= 3) {
-        readyAt ||= now;
-        const ranges = video.buffered;
-        // A slow first chunk can leave less than a second buffered even after the initial wait.
-        const target = Math.min(slowStart || now - readyAt < 1000 ? 3 : 1.5, video.duration);
-        if (now - readyAt < 4000 && (!ranges.length || ranges.start(0) > .05 || ranges.end(0) < target)) {
-          // Chrome may suspend preload after a small initial range. Let it
-          // continue fetching with the playback clock held at zero.
-          if (!held && video.networkState === HTMLMediaElement.NETWORK_IDLE) {
-            slowStart = ranges.length && ranges.end(0) < .7;
-            try { video.playbackRate = 0; }
-            catch { buffering = false; resume(); return; }
-            held = true;
-            video.play().catch(close);
-          }
-          return;
-        }
+      const ranges = video.buffered;
+      const end = ranges.length && ranges.start(0) <= .05 ? ranges.end(0) : 0;
+      if (end > bufferedUntil) {
+        bufferedUntil = end;
+        lastProgress = performance.now();
       }
+      // Count only the contiguous opening segment, even on very slow connections.
+      // Give the video a head start on constrained links.
+      if (!silent && end >= video.duration * .35 && audio.preload !== 'auto') audio.preload = 'auto';
+      if (video.readyState < 3 || !(video.duration > 0 && end >= video.duration * .4)) {
+        // Some mobile browsers suspend preload until play() is called.
+        if (!held) {
+          try { video.playbackRate = 0; }
+          catch { return; }
+          held = true;
+          video.play().catch(error => {
+            if (error.name !== 'AbortError') close();
+          });
+        }
+        return;
+      }
+      if (!silent && audio.readyState < 3) return;
       buffering = false;
       if (held) {
         video.playbackRate = 1;
@@ -95,13 +94,10 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     complete = true;
     events.abort();
     loader?.remove();
-    if (audio) {
-      if (video.playbackRate !== 1) video.playbackRate = 1;
-      if (!video.ended && (video.error || document.hidden)) audio.pause();
-    }
+    if (audio && !video.ended && (video.error || document.hidden)) audio.pause();
     cancelAnimationFrame(frame);
     video.pause();
-    if (held) video.playbackRate = 1;
+    if (held && buffering) video.playbackRate = 1;
     finished();
     // Abort the remaining download when a viewer skips the film.
     if (!video.ended && video.hasAttribute("src")) {
@@ -119,18 +115,6 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     if (video.ended || video.error || now - lastProgress > (loader ? 30000 : 6500)) {
       close();
       return;
-    }
-    if (!silent && !audio.paused && !video.paused && !audio.seeking && !audio.ended) {
-      const drift = audio.currentTime - video.currentTime;
-      // Keep the soundtrack continuous. Correct the picture with hysteresis for noisy clocks.
-      const rate = video.playbackRate;
-      if (rate === 1 || rate === .97 || rate === 1.03) {
-        let next = rate;
-        if (drift > .06) next = 1.03;
-        else if (drift < -.06) next = .97;
-        else if (Math.abs(drift) < .02 || (rate - 1) * drift < 0) next = 1;
-        if (rate !== next) video.playbackRate = next;
-      }
     }
     const remaining = video.duration - video.currentTime;
     const ratio = Number.isFinite(remaining) ? Math.min(1, Math.max(0, 1 - remaining)) : 0;
@@ -153,10 +137,13 @@ export function playLetterFilm(surface, video, source, finished, soundtrack) {
     audio?.pause();
   }, {signal});
   if (audio) {
-    audio.preload = 'auto';
-    // Prime the element during the tap, without letting its clock run ahead.
-    audio.play().catch(() => {});
     audio.pause();
+    audio.preload = 'none';
+    // WebKit may require unlocking the audio element during the tap.
+    if (CSS.supports('-webkit-touch-callout', 'none')) {
+      audio.play().catch(() => {});
+      audio.pause();
+    }
     audio.addEventListener('canplay', resume, {signal});
     audio.addEventListener('error', withoutMusic, {signal});
     audio.addEventListener('waiting', () => {
