@@ -29,7 +29,8 @@ test('Robokassa validates the invoice, amount and signature before publishing on
     assert.equal((await notify('99.00','first')).ok,false);
     assert.equal((await query('SELECT status FROM drafts')).rows[0].status,'pending');
     for(let i=0;i<2;i++) assert.equal(await (await notify('99.000000','second')).text(),'OK'+id);
-    assert.equal((await query("SELECT * FROM events WHERE kind='published'")).rows.length,1);
+    assert.equal((await query("SELECT * FROM events WHERE kind='published'")).rows.length,0);
+    assert.equal((await query('SELECT status FROM drafts')).rows[0].status,'paid');
   } finally {
     await new Promise(resolve=>server.close(resolve));
     await closeDb();

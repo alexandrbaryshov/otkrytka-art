@@ -4,6 +4,7 @@ import { dataDir, transaction } from './db.mjs';
 
 export async function purgeExpiredCards() {
   await transaction(async tx => {
+    await tx.query('DELETE FROM recovery_codes WHERE expires_at<=now()');
     await tx.query('UPDATE card_ideas SET code=NULL WHERE code IS NOT NULL AND expires_at<=now()');
     await tx.query(`DELETE FROM gift_promos WHERE source_id IN
       (SELECT id FROM drafts WHERE expires_at<=now() OR refunded_at IS NOT NULL)`);

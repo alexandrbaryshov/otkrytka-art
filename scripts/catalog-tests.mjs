@@ -41,6 +41,7 @@ test('Publisher rollout, withdrawal and rollback preserve existing template edit
     return base;
   }
   const teamOrder=await purchase(group), personalOrder=await purchase(personal);
+  await ok(await author(personalOrder+'/hand','POST',{version:(await ok(await author(personalOrder))).version}));
   let revision=hero.revision;
   async function apply(edition) {
     const result=await ok(await staff(path,'PATCH',{edition,revision}));

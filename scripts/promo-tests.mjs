@@ -47,8 +47,9 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   }
   const order=(who,card,email,promo='Спасибо',status=200)=>who(card.route+'/order',{email,version:card.version,promo},status);
   async function publish(){
-    const source=await order(buyer,await draft(buyer),'Author@example.test','');
+    const source=await order(buyer,await draft(buyer),'Author@example.com','');
     await buyer(source.orderUrl+'/test-payment',{result:'success'});
+    await buyer(source.orderUrl+'/hand',{version:(await buyer(source.orderUrl)).version});
     return buyer(source.orderUrl);
   }
   const source=await publish();
@@ -67,7 +68,7 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   await deliverNextMail();
   await deliverNextMail();
   assert.equal(sent.length,1);
-  assert.equal(sent[0].to.address,'author@example.test');
+  assert.equal(sent[0].to.address,'author@example.com');
   assert.ok(sent[0].text.includes('https://example.test'+reply.url));
   assert.ok(!sent[0].text.includes(payload.message));
   assert.deepEqual(await other(reply.url),{template:'warm',message:payload.message});
@@ -76,7 +77,7 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   assert.equal((await other(gift+'/thanks',{...payload,key:'forwarded'})).offer,null);
   assert.equal((await buyer(gift+'/thanks',{...payload,key:'author'})).offer,null);
   await order(other,await draft(other),address,'Спасибо',400);
-  await order(guest,first,'AUTHOR@example.test','Спасибо',400);
+  await order(guest,first,'AUTHOR@example.com','Спасибо',400);
   const second=await draft(guest);
   const orders=await Promise.allSettled([order(guest,first,address,' спасибо '),order(guest,second,address,'СПАСИБО')]);
   const paid=orders.find(x=>x.status==='fulfilled')?.value;
@@ -115,6 +116,27 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   await query("UPDATE drafts SET expires_at=now()-interval '1 day' WHERE id=$1",[last.id]);
   await order(third,pending,'unused@example.test','Спасибо',400);
   const idea=await buyer('/support/orders/'+source.id+'/idea',{idea:'Зимний лес'});
+  assert.equal(idea.percent,15);
+  const contact='/support/orders/'+source.id+'/contact';
+  const problem='Не открывается подарок';
+  await buyer(contact,{problem});
+  await buyer(contact,{problem},429);
+  const ticket=(await query("SELECT body FROM mail_queue WHERE draft=$1 AND purpose LIKE 'contact:%'",[source.id])).rows[0];
+  for(const part of [problem,source.id,'99 ₽','Алёна','Маша','С Новым годом!','author@example.com']) {
+    assert.ok(ticket.body.includes(part));
+  }
+  assert.ok(!ticket.body.includes(source.giftUrl));
+  const email='author@example.com', restored=client('restored');
+  await restored('/recover',{email});
+  const code=sent.at(-1).text.match(/[0-9]{6}/)[0];
+  await other('/recover/verify',{email,code},400);
+  await restored('/recover/verify',{email,code:'000000'},400);
+  assert.ok((await restored('/recover/verify',{email,code})).count);
+  await restored('/recover/verify',{email,code},400);
+  assert.equal((await restored('/orders/'+source.id)).giftUrl,gift);
+  await restored('/recover',{email});
+  await query("UPDATE recovery_codes SET expires_at=now()");
+  await restored('/recover/verify',{email,code:sent.at(-1).text.match(/[0-9]{6}/)[0]},400);
   assert.match(idea.code,/^[A-F0-9]{16}$/);
   assert.equal((await third(pending.route)).offer,null);
 });

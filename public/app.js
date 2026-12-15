@@ -1,6 +1,5 @@
 import { api, draftPath, createPath, remember, personalize as openDraft } from './drafts.js';
 import { availableHolidays, birthdaySceneFor, offers, templateFor, upcomingHolidays } from './templates.js';
-import { startArrival } from './arrival.js';
 
 const query = new URLSearchParams(location.search);
 let renderCard;
@@ -18,7 +17,6 @@ compactEditor.addEventListener("change", () => {
   if (compactEditor.matches) find("editor-preview").replaceChildren();
   else if (draft) updatePreview();
 });
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const stepNumbers = { editor: 4, preview: 4, payment: 5 };
 let focusFrame = 0;
@@ -205,7 +203,7 @@ function showEditorStep(step, push = false) {
 
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
       updateCheckoutPrice();
-      find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится на странице заказа. Укажите свою почту для благодарности от получателя.";
+      find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится после подтверждения отправки. Укажите свою почту для благодарности от получателя.";
       find("pay-button").textContent = hasTestBilling() ? "Открыть тестовый банк" : "Перейти в банк";
     }
   }
@@ -240,13 +238,15 @@ function catalogUrl(edit) {
     params.set('theme',draft.theme);
     params.set('edition',draft.templateVersion ?? 1);
     params.set('edit',draft.id);
+    params.set('from','editor');
   }
   return '/catalog?' + params;
 }
 
 async function goBack() {
   await save();
-  route(catalogUrl(true));
+  if (history.state?.fromSite) return history.back();
+  route("/my");
 }
 
 const writingQuestions = {
@@ -277,10 +277,10 @@ function showWritingQuestion() {
 
 const actions = {
   back: goBack,
+  "change-design": async () => { await save(); route(catalogUrl(true)); },
   editor: () => showEditorStep("editor", true),
   preview: () => showEditorStep("preview", true),
   payment: () => showEditorStep("payment", true),
-  replay: startArrival,
   dismiss: () => { find("feedback").hidden = true; },
   suggestion: showWritingQuestion,
   invite: copyInvitation,
@@ -333,15 +333,23 @@ form.addEventListener("submit", e => {
     showEditorStep("preview", true);
   }, e.submitter);
 });
+import { validBuyerEmail } from './buyer-email.js';
+const buyerEmail = find('buyer-email');
+buyerEmail.addEventListener('input', () => buyerEmail.setCustomValidity(''));
 find("checkout-form").addEventListener("submit", event => {
   event.preventDefault();
+  if (!validBuyerEmail(buyerEmail.value)) {
+    buyerEmail.setCustomValidity('Проверьте адрес. Допустимые окончания — .com, .ru, .рф и .mail.');
+    buyerEmail.reportValidity();
+    return;
+  }
   if (config.payments === "disabled") return;
   run(async () => {
     try {
       const result = await api(draftPath(draft.id) + "/order", {method:"POST", data:{version:reviewedVersion, promo:find("idea-promo").value.trim(), email:find("buyer-email").value.trim()}});
       remember("otdushi:last-draft", draft.id);
       // The order now owns the draft. Don't leave a resubmittable checkout behind the bank.
-      history.replaceState(null, "", catalogUrl(false));
+      history.replaceState(null, "", result.orderUrl + "?view=details");
       route(result.url || result.orderUrl);
     } catch (error) {
       if (error.status === 409) {
@@ -382,8 +390,14 @@ async function boot() {
     renderCard = player.renderCard;
     if (draft.orderUrl) {
       const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
-      return location.replace(returning ? catalogUrl(false) : draft.orderUrl);
+      return location.replace(returning ? "/my" : draft.orderUrl);
     }
+    try {
+      if (sessionStorage.getItem('editor-entry') === draft.id) {
+        sessionStorage.removeItem('editor-entry');
+        if (history.length > 1) history.replaceState({...history.state,fromSite:true}, "");
+      }
+    } catch { /* A direct visit falls back to the library. */ }
     fillEditor();
     const step = query.get('view');
     showEditorStep(['payment','preview'].includes(step) ? step : 'editor');
@@ -415,18 +429,16 @@ async function boot() {
   } else {
     const listed = JSON.parse(find('catalog-summary').dataset.editions).map(([id,v])=>templateFor(id,v)).filter(Boolean);
     const previous = recall('otdushi:last-draft');
-    if (previous) { find('resume-draft').href = createPath(previous); find('resume-draft').hidden = false; }
+    if (previous) {
+      const resume=find('resume-draft');
+      resume.href=createPath(previous);
+      resume.hidden=false;
+      resume.addEventListener('click',()=>{
+        try { sessionStorage.setItem('editor-entry',previous); } catch { /* Storage is optional. */ }
+      });
+    }
     const {initializeHome} = await import('./home-frame.js');
     initializeHome(listed, personalize, availableHolidays(listed));
-    let first = true;
-    try {
-      first = !sessionStorage.getItem('otdushi:arrival');
-      sessionStorage.setItem('otdushi:arrival','1');
-    } catch { /* Browser storage is optional. */ }
-    const mobile = matchMedia('(pointer:coarse), (max-width: 48rem)').matches;
-    const network = navigator.connection;
-    if (first && !location.search && !reducedMotion.matches && !mobile && !network?.saveData &&
-        !['slow-2g','2g','3g'].includes(network?.effectiveType)) startArrival();
   }
 }
 

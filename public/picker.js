@@ -94,6 +94,18 @@ function picker(track, vertical) {
   const next = document.querySelector(`[data-${axis}-shift="1"]`);
   const action = document.querySelector(`[data-action="${axis}-next"]`);
   const back = document.querySelector('.back');
+  const edit = new URLSearchParams(location.search).get('edit');
+  const nav = window.navigation;
+  const prior = nav?.entries()[nav.currentEntry.index-1]?.url;
+  const previous = prior && new URL(prior);
+  const fromEditor = edit && previous?.pathname==='/create/'+edit;
+  const fromWheel = !vertical && previous?.pathname==='/' && previous.searchParams.get('view')==='holiday'
+    && previous.searchParams.get('holiday')===new URLSearchParams(location.search).get('holiday');
+  if(fromEditor || fromWheel) back.addEventListener('click',event=>{
+    if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.back();
+  });
   const caption = document.getElementById('theme-caption');
   let current = items.findIndex(item => item.matches('.is-current,[aria-selected=true]'));
   const wrap = index => (index + items.length) % items.length;
@@ -179,6 +191,7 @@ function picker(track, vertical) {
   select(current,false);
   if (!vertical) {
     let dialog;
+    let draftId=history.state?.createdDraft;
     function closePreview() {
       if (!dialog) return;
       dialog.close();
@@ -187,7 +200,11 @@ function picker(track, vertical) {
       action.focus({preventScroll:true});
     }
     async function syncPreview(media) {
-      if (!history.state?.preview) return closePreview();
+      if (!history.state?.preview) {
+        if (draftId && !history.state?.createdDraft) history.replaceState({...history.state,createdDraft:draftId},'');
+        return closePreview();
+      }
+      draftId=history.state.createdDraft;
       if (dialog) return;
       const item = items[current];
       const view = dialog = document.createElement('dialog');
@@ -222,7 +239,7 @@ function picker(track, vertical) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
       event.preventDefault();
       if (history.state?.preview) return;
-      history.pushState({preview:true}, '');
+      history.pushState({preview:true,createdDraft:history.state?.createdDraft}, '');
       // Start the audible element in the tap handler, before loading the player on iOS.
       const {music, video} = items[current].dataset;
       let media;
@@ -251,7 +268,3 @@ function picker(track, vertical) {
 
 const track = document.querySelector('#cards-track, #holiday-wheel');
 if (track) picker(track,track.id === 'holiday-wheel');
-document.querySelector('.replay').onclick = async () => {
-  const { startArrival } = await import('./arrival.js');
-  startArrival();
-};

@@ -4,7 +4,7 @@ import { transaction, query } from './db.mjs';
 export const token = () => randomBytes(24).toString('base64url');
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function fail(status,message) { throw Object.assign(new Error(message),{status}); }
-export const cardLimits = {name:30, message:120, signature:30};
+export const cardLimits = {name:30, message:160, signature:30};
 export function field(value,max,required=false) {
   if (typeof value !== 'string' || value.trim().length>max || (required && !value.trim())) fail(400,'Проверьте заполнение полей и длину текста.');
   return value.trim();

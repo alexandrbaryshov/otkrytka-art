@@ -1,4 +1,4 @@
-import { enqueueMail } from './mail.mjs';
+import { enqueueMail, mailEnabled } from './mail.mjs';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { query, transaction } from './db.mjs';
@@ -19,13 +19,26 @@ export async function initSupport() {
 
 export const support = express.Router();
 const auth = staffAuth('support');
+support.post('/orders/:id/contact', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
+  if (row.status !== 'paid' || row.refunded_at) fail(403,'Заказ недоступен.');
+  const problem = field(req.body.problem,1000,true);
+  if (!mailEnabled) fail(503,'Почта пока не подключена.');
+  const recent = await tx.query("SELECT 1 FROM mail_queue WHERE draft=$1 AND purpose LIKE 'contact:%' AND created_at > now()-interval '5 minutes'",[row.id]);
+  if (recent.rowCount) fail(429,'Обращение уже принято. Повторите через 5 минут.');
+  const card = row.publication || row.approved;
+  const body = ['Заказ '+row.id,'Сумма '+row.amount/100+' ₽','Ответить: '+row.email,card.mode,card.holiday,card.theme,
+    'Получатель: '+card.name,'Подпись: '+card.signature,card.message,
+    ...(card.wishes || row.wishes).map(w => w.signature+' — '+w.message),'Проблема:',problem].join('\n');
+  await enqueueMail(tx,row.id,'contact:'+randomBytes(12).toString('hex'),process.env.SUPPORT_EMAIL || 'alexandrbaryshov@yandex.ru','Помощь с заказом '+row.id,body);
+  return {ok:true};
+})));
 support.post('/orders/:id/idea', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
   if (row.status !== 'paid' || !row.gift || row.refunded_at) fail(403,'Сначала завершите оформление открытки.');
   const idea = field(req.body.idea,1000,true);
-  const result = await tx.query('INSERT INTO card_ideas(draft,idea,code) VALUES($1,$2,$3) ON CONFLICT(draft) DO UPDATE SET draft=excluded.draft RETURNING code,expires_at,idea',[row.id,idea,randomBytes(8).toString('hex').toUpperCase()]);
+  const result = await tx.query('INSERT INTO card_ideas(draft,idea,code) VALUES($1,$2,$3) ON CONFLICT(draft) DO UPDATE SET draft=excluded.draft RETURNING code,expires_at,idea,percent',[row.id,idea,randomBytes(8).toString('hex').toUpperCase()]);
   const saved = result.rows[0];
   if (process.env.IDEAS_EMAIL) await enqueueMail(tx,row.id,'idea',process.env.IDEAS_EMAIL,'Предложение открытки',saved.idea);
-  return {code:new Date(saved.expires_at)>new Date() ? saved.code : null, expiresAt:saved.expires_at};
+  return {percent:saved.percent,code:new Date(saved.expires_at)>new Date() ? saved.code : null, expiresAt:saved.expires_at};
 })));
 support.post('/orders/:id/review', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
   if (row.status !== 'paid' || !row.gift || row.refunded_at) fail(403,'Сначала завершите оформление открытки.');
@@ -79,7 +92,7 @@ async function audit(tx, req, action, previous, updated) {
 support.post('/orders/:id/correct', async (req, res) => {
   await transaction(async tx => {
     const row = await order(req.params.id, tx, true);
-    if (row.status !== 'paid' || row.refunded_at || (row.expires_at && new Date(row.expires_at) <= new Date())) fail(409, 'Заказ закрыт для исправлений.');
+    if (row.gift || row.status !== 'paid' || row.refunded_at || (row.expires_at && new Date(row.expires_at) <= new Date())) fail(409, 'Заказ закрыт для исправлений.');
     version(row, req.body.version);
     const current = row.publication || row.approved;
     const name = req.body.name === current.name ? current.name : field(req.body.name, cardLimits.name, true);
@@ -88,11 +101,7 @@ support.post('/orders/:id/correct', async (req, res) => {
     await consumeProof(tx, row, 'correction', req.body);
     await audit(tx, req, 'correction', {name: current.name, message: current.message}, {name, message});
     const patch = JSON.stringify({name, message});
-    if (row.publication) {
-      await tx.query('UPDATE drafts SET publication=publication || $2::jsonb,version=version+1 WHERE id=$1', [row.id, patch]);
-    } else {
-      await tx.query('UPDATE drafts SET approved=approved || $2::jsonb,card=card || $2::jsonb,version=version+1 WHERE id=$1', [row.id, patch]);
-    }
+    await tx.query('UPDATE drafts SET approved=approved || $2::jsonb,card=card || $2::jsonb,version=version+1 WHERE id=$1', [row.id, patch]);
   });
   res.json({ok: true});
 });

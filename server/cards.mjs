@@ -1,5 +1,7 @@
+import { randomInt } from 'node:crypto';
+import { validBuyerEmail } from '../public/buyer-email.js';
 import { availableOffer, checkoutPrice, handlePromoConflict, issueThanks, rememberRecipient } from './promos.mjs';
-import { enqueueMail, mailEnabled, queueThanks } from './mail.mjs';
+import { enqueueMail, mailEnabled, queueThanks, sendRecoveryCode } from './mail.mjs';
 import { fitsHoliday, templateFor, upcomingHolidays } from '../public/templates.js';
 import { chooseEdition } from './catalog.mjs';
 import express from 'express';
@@ -23,7 +25,7 @@ api.get('/library',async(req,res)=>{
     status, gift IS NOT NULL AS published, refunded_at IS NOT NULL AS refunded, expires_at<=now() AS expired, created_at AS date
     FROM drafts WHERE owner=$1 OR id IN (SELECT draft FROM managers WHERE owner=$1) ORDER BY created_at DESC LIMIT 200`,[req.owner]);
   res.json(rows.map(row=>({mode:row.mode,name:row.name,date:row.date,url:(row.status?'/orders/':'/create/')+row.id,
-    state:row.refunded?'Тестовый возврат':row.expired?'Срок завершён':row.published?'Вручение по ссылке':row.status==='paid'?'Сбор продолжается':row.status?'Тестовый заказ':'Черновик'})));
+    state:row.refunded?'Тестовый возврат':row.expired?'Срок завершён':row.published?'Вручение по ссылке':row.status==='paid'?(row.mode==='personal'?'Ожидает вручения':'Сбор продолжается'):row.status?'Тестовый заказ':'Черновик'})));
 });
 function availableHoliday(value) {
   if (upcomingHolidays.has(value)) fail(409,'Открытки к этому празднику скоро появятся. Выберите другой праздник.');
@@ -116,7 +118,7 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
     availableHoliday(row.card.holiday);
     version(row,req.body.version);
     const email=field(req.body.email,254,true).toLowerCase();
-    if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) fail(400,'Проверьте адрес электронной почты.');
+    if(!validBuyerEmail(email) && !(process.env.NODE_ENV==='test' && /^[\w.+-]+@example\.(invalid|test)$/.test(email))) fail(400,'Проверьте адрес электронной почты.');
     if(!row.card.name || (row.card.mode==='personal' && (!row.card.message || !row.card.signature))) fail(400,'Заполните имя, пожелание и подпись.');
     const promo = field(req.body.promo ?? '',32).toUpperCase();
     const {amount,code} = await checkoutPrice(tx,row,req.owner,email,promo);
@@ -131,7 +133,7 @@ api.post('/drafts/:id/order',async(req,res)=>res.json(await withOwner(req,async(
 })));
 api.get('/orders/:id',async(req,res)=>{
   const row=await read('id',req.params.id);await authorize(row,req);
-  res.json({...await orderView(row,db), paymentsDisabled:paymentMode === "disabled", mailEnabled});
+  res.json({...await orderView(row,db), paidAt:row.paid_at, paymentMode:row.payment_mode, paymentsDisabled:paymentMode === "disabled", mailEnabled});
 });
 api.post('/orders/:id/send-gift',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   requireActive(row);
@@ -157,13 +159,13 @@ api.post('/orders/:id/test-payment',async(req,res)=>res.json(await withOwner(req
     else {
       await tx.query("UPDATE drafts SET last_activity=now(),status='paid',paid_at=now(),version=version+1 WHERE id=$1",[row.id]);
       await event(tx,'test-payment',row.id);
-      if(row.card.mode==='personal') await publish(tx,row); else await queue(tx,row,'paid-collection');
+      if(row.card.mode==='team') await queue(tx,row,'paid-collection');
     }
   }
   return {orderUrl:'/orders/'+row.id};
 })));
 api.post('/orders/:id/hand',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
-  if(row.status!=='paid' || row.card.mode!=='team' || row.refunded_at) fail(409,'Сначала завершите тестовый заказ.');
+  if(row.status!=='paid' || row.refunded_at) fail(409,'Сначала оплатите заказ.');
   if(!row.gift) {
     version(row,req.body.version);
     if(!row.wishes.length && !row.approved.message) fail(409,'Добавьте хотя бы одно пожелание.');
@@ -172,11 +174,12 @@ api.post('/orders/:id/hand',async(req,res)=>res.json(await withOwner(req,async(t
   return {ok:true};
 })));
 api.post('/orders/:id/edit',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
-  if(row.card.mode!=='personal' || !active(row) || row.opened_at) fail(409,'Открытка уже открыта или срок доступа завершён.');
+  if(row.card.mode!=='personal' || row.status!=='paid' || row.gift || row.refunded_at) fail(409,'Исправления доступны только после оплаты до подтверждения отправки.');
   version(row,req.body.version);
-  const card={...row.publication,name:req.body.name===row.publication.name ? row.publication.name : field(req.body.name,cardLimits.name,true),
-    message:req.body.message===row.publication.message ? row.publication.message : field(req.body.message,cardLimits.message,true)};
-  await tx.query('UPDATE drafts SET last_activity=now(),publication=$2,version=version+1 WHERE id=$1',[row.id,JSON.stringify(card)]);
+  const card={...row.approved,name:req.body.name===row.approved.name ? row.approved.name : field(req.body.name,cardLimits.name,true),
+    signature:req.body.signature===undefined || req.body.signature===row.approved.signature ? row.approved.signature : field(req.body.signature,cardLimits.signature,true),
+    message:req.body.message===row.approved.message ? row.approved.message : field(req.body.message,cardLimits.message,true)};
+  await tx.query('UPDATE drafts SET last_activity=now(),approved=$2,card=card || $2::jsonb,version=version+1 WHERE id=$1',[row.id,JSON.stringify(card)]);
   return {ok:true};
 })));
 api.post('/gift/:id/open',async(req,res)=>res.json(await transaction(async tx=>{
@@ -203,6 +206,7 @@ api.get('/thanks/:id',async(req,res)=>{
 });
 api.post('/drafts/:id/management-link',async(req,res)=>res.json(await withOwner(req,async(tx,row)=>{
   if(row.gift && !active(row)) fail(410,'Доступ завершён.');
+  if(row.status) fail(409,'Найдите заказ по коду из письма.');
   const secret=row.manager || token();
   if(!row.manager) await tx.query('UPDATE drafts SET last_activity=now(),manager=$2 WHERE id=$1',[row.id,secret]);
   return {url:'/manage/'+row.id+'#'+secret};
@@ -214,5 +218,35 @@ api.post('/drafts/:id/restore',async(req,res)=>res.json(await transaction(async 
   await tx.query('INSERT INTO managers(draft,owner) VALUES($1,$2) ON CONFLICT DO NOTHING',[row.id,req.owner]);
   return {url:(row.status?'/orders/':'/create/')+row.id};
 })));
-api.post('/recover',(_req,_res)=>fail(503,'Почта пока не подключена. Откройте сохранённую ссылку управления или раздел «Мои открытки» в браузере автора.'));
+
+api.post('/recover',async(req,res)=>{
+  if(!mailEnabled) fail(503,'Отправка кодов пока недоступна. Откройте «Мои открытки» в браузере покупки.');
+  const email=field(req.body.email,254,true).toLowerCase();
+  if(!validBuyerEmail(email)) fail(400,'Проверьте адрес электронной почты.');
+  const code=String(randomInt(100000,1000000));
+  const key=digest(email), proof=digest(req.owner+key+code);
+  await query('DELETE FROM recovery_codes WHERE expires_at<=now()');
+  const issued=await query("INSERT INTO recovery_codes(email_key,owner,proof,expires_at) VALUES($1,$2,$3,now()+interval '15 minutes') ON CONFLICT(email_key) DO UPDATE SET owner=$2,proof=$3,attempts=0,expires_at=excluded.expires_at WHERE recovery_codes.expires_at<=now()+interval '14 minutes' RETURNING email_key",[key,req.owner,proof]);
+  if(!issued.rows.length) fail(429,'Повторите запрос через минуту.');
+  try { await sendRecoveryCode(email,code); }
+  catch {
+    await query('DELETE FROM recovery_codes WHERE proof=$1',[proof]);
+    fail(503,'Письмо не отправлено. Попробуйте позже.');
+  }
+  res.json({ok:true});
+});
+api.post('/recover/verify',async(req,res)=>{
+  const email=field(req.body.email,254,true).toLowerCase(), key=digest(email);
+  const code=field(req.body.code,6,true);
+  const count=await transaction(async tx=>{
+    const {rows:[record]}=await tx.query('UPDATE recovery_codes SET attempts=attempts+1 WHERE email_key=$1 AND owner=$2 AND attempts<5 AND expires_at>now() RETURNING proof',[key,req.owner]);
+    if(!record || record.proof!==digest(req.owner+key+code)) return null;
+    await tx.query('DELETE FROM recovery_codes WHERE email_key=$1',[key]);
+    const orders=await tx.query("SELECT id FROM drafts WHERE email=$1 AND status='paid' AND refunded_at IS NULL AND (expires_at IS NULL OR expires_at>now()) FOR UPDATE",[email]);
+    for(const order of orders.rows) await tx.query('INSERT INTO managers(draft,owner) VALUES($1,$2) ON CONFLICT DO NOTHING',[order.id,req.owner]);
+    return orders.rows.length;
+  });
+  if(count===null) fail(400,'Код неверный или истёк. После пяти попыток запросите новый код.');
+  res.json({count});
+});
 

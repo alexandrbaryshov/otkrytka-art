@@ -168,102 +168,157 @@ async function copyText(text) {
   }
 }
 
-import { playLetterFilm } from "/film.js";
 
-function deliverGift(order, summary) {
+function similarCard(order) {
+  return action('Создать похожую',async()=>{
+    const {theme,holiday,name,message,signature}=order.card;
+    const created=await api('/api/drafts',{mode:'personal',theme,holiday});
+    const saved=await fetch('/api/drafts/'+created.id,{method:'PATCH',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,message,signature,version:created.version})});
+    if(!saved.ok) throw Error('Не удалось скопировать текст. Проверьте данные открытки.');
+    try { sessionStorage.setItem('editor-entry',created.id); } catch { /* Storage is optional. */ }
+    location.assign('/create/'+created.id);
+  },'secondary');
+}
+
+let currentOrder;
+let activeDialog;
+
+function showOrderDialog(dialog,step) {
+  if(history.state?.orderStep!==step) history.pushState({orderStep:step},'');
+  activeDialog=dialog;
+  dialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    history.back();
+  });
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+    if(activeDialog===dialog) {
+      activeDialog=null;
+      if(history.state?.orderStep===step) history.back();
+    }
+  },{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function dismissOrderDialog() {
+  const dialog=activeDialog;
+  activeDialog=null;
+  dialog?.close();
+}
+
+function restoreOrderStep() {
+  if(!currentOrder) return;
+  dismissOrderDialog();
+  const step=history.state?.orderStep;
+  const details=new URLSearchParams(location.search).get('view')==='details';
+  if(details!==!!main.querySelector('.order-details')) renderOrder(currentOrder);
+  const edit=main.querySelector('.order-edit');
+  if(edit) edit.open=step==='edit';
+  if(step==='share' && currentOrder.giftUrl) deliverGift(currentOrder);
+  if(step==='confirm' && !currentOrder.giftUrl && currentOrder.status==='paid' && currentOrder.card) confirmDelivery(currentOrder);
+}
+
+if(route==='orders') {
+  addEventListener('popstate',restoreOrderStep);
+  addEventListener('pageshow',event=>{ if(event.persisted) location.reload(); });
+}
+
+function confirmDelivery(order) {
+  const dialog=element('dialog','','delivery-dialog');
+  dialog.setAttribute('aria-labelledby','confirm-delivery');
+  const title=element('h2','Всё готово к отправке?');
+  title.id='confirm-delivery';
+  const back=action('Вернуться к проверке',()=>dialog.close(),'secondary');
+  const confirm=action('Подтвердить отправку',async()=>{
+    back.disabled=true;
+    try {
+      await api(base+'/hand',{version:order.version});
+      const published=await loadOrder();
+      if(dialog===activeDialog && published.giftUrl) {
+        dismissOrderDialog();
+        history.replaceState({orderStep:'share'},'');
+        deliverGift(published);
+      }
+    } catch(error) {
+      dialog.close();
+      if(error.status===409) await loadOrder();
+      throw error;
+    }
+  });
+  dialog.append(title,element('p','Получатель — '+order.card.name),element('strong','После подтверждения нельзя изменить получателя, подпись и поздравление.'),
+    element('p','Ссылка будет действовать 90 дней с момента подтверждения. Отправьте её получателю сами. Посмотреть открытку сможет любой, у кого есть ссылка.'),actions(confirm,back));
+  showOrderDialog(dialog,'confirm');
+  back.focus();
+}
+
+function feedbackIcon(pathData) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(ns,'path');
+  path.setAttribute('d',pathData);
+  svg.append(path);
+  return svg;
+}
+
+function orderFeedback(order) {
+  const section = element('section', '', 'service-block');
+  const idea = action('Предложить идею и получить скидку 15%', () => {
+    const form = element('form', '', 'service-form');
+    const input = formField(form,'Ваша идея открытки','idea',{multiline:true,maxLength:1000});
+    submit(form,'Отправить идею',async () => {
+      const result = await api('/api/support/orders/'+encodeURIComponent(order.id)+'/idea',{idea:input.value});
+      const expiry = new Date(result.expiresAt).toLocaleString('ru-RU',{dateStyle:'long',timeStyle:'short'});
+      form.replaceWith(element('p',result.code ? 'Спасибо за Вашу идею! В благодарность промокод на следующую открытку со скидкой '+result.percent+'% — '+result.code+'. Действует до '+expiry+'.' : 'Идея уже принята. Промокод использован или срок его действия закончился.'));
+    });
+    idea.replaceWith(form);
+    input.focus();
+  },'secondary');
+  const review = action('Оставить отзыв', () => {
+    const form = element('form','','service-form');
+    const input = formField(form,'Ваш отзыв об открытке','review',{multiline:true,maxLength:1000});
+    submit(form,'Отправить отзыв',async () => {
+      await api('/api/support/orders/'+encodeURIComponent(order.id)+'/review',{review:input.value});
+      form.replaceWith(element('p','Спасибо за отзыв! Благодаря Вам мы становимся лучше'));
+    });
+    review.replaceWith(form);
+    input.focus();
+  },'secondary');
+  review.prepend(feedbackIcon('M12 2.5 15 9l7 1-5.1 4.9 1.2 7L12 18.5l-6.1 3.4 1.2-7L2 10l7-1Z'));
+  idea.prepend(feedbackIcon('M9.5 16.5c0-2.6-3-3.4-3-7a5.5 5.5 0 0 1 11 0c0 3.6-3 4.4-3 7zM9.8 19h4.4m-3.3 2.5h2.2M12 16.5v-5L10 10m2 1.5 2-1.5M2 9.5h1.7m16.6 0H22M4 3l1.3 1.3M20 3l-1.3 1.3'));
+  const buttons = actions(review,idea);
+  buttons.classList.add('feedback-actions');
+  section.append(element('h2','Помогите нам стать лучше'),buttons);
+  return section;
+}
+
+function deliverGift(order) {
   const dialog = element('dialog', '', 'delivery-dialog');
-  dialog.setAttribute('aria-label', 'Вручение открытки');
+  dialog.setAttribute('aria-label', 'Поделиться открыткой');
   const name = order.card?.name?.trim();
   const greeting = (name ? 'Привет, ' + name : 'Привет') + ', у меня для тебя сюрприз!';
   const url = fullUrl(order.giftUrl);
   const message = greeting + '\n' + url;
-  function complete() {
-    dialog.close();
-    const next = makeLink('Создать ещё открытку', '/?view=holiday', 'primary');
-    const idea = action('Предложить идею открытки', () => {
-      const form = element('form', '', 'service-form');
-      const input = formField(form,'Ваша идея открытки','idea',{multiline:true,maxLength:1000});
-      submit(form,'Отправить идею',async () => {
-        const result = await api('/api/support/orders/'+encodeURIComponent(order.id)+'/idea',{idea:input.value});
-        const expiry = new Date(result.expiresAt).toLocaleString('ru-RU',{dateStyle:'long',timeStyle:'short'});
-        form.replaceWith(element('p',result.code ? 'Ваш одноразовый промокод на скидку 20%: '+result.code+'. Действует до '+expiry+'.' : 'Идея уже принята. Промокод использован или срок его действия закончился.'));
-      });
-      idea.parentElement.classList.add('feedback-actions');
-      idea.replaceWith(form);
-      input.focus();
-    },'secondary');
-    const review = action('Оставить отзыв', () => {
-      const form = element('form','','service-form');
-      const input = formField(form,'Ваш отзыв об открытке','review',{multiline:true,maxLength:1000});
-      submit(form,'Отправить отзыв',async () => {
-        await api('/api/support/orders/'+encodeURIComponent(order.id)+'/review',{review:input.value});
-        form.replaceWith(element('p','Спасибо за отзыв!'));
-      });
-      review.parentElement.classList.add('feedback-actions');
-      review.replaceWith(form);
-      input.focus();
-    },'secondary');
-    summary.replaceChildren(heading('Что дальше?'),actions(next,idea,review,makeLink('На главную','/')));
-    next.focus();
-  }
-  function share() {
-    const field = element('textarea');
-    field.readOnly = true;
-    field.value = message;
-    field.setAttribute('aria-label','Сообщение со ссылкой');
-    const status = element('p');
-    status.setAttribute('role','status');
-    const buttons = actions();
-    if (navigator.share) buttons.append(action('Поделиться',async () => {
-      try { await navigator.share({text:message}); complete(); }
-      catch (error) { if (error.name !== 'AbortError') status.textContent = 'Скопируйте сообщение и отправьте его в чат.'; }
-    }));
-    const mailBody = encodeURIComponent(message.replaceAll('\n', '\r\n'));
-    const email = action('Отправить по почте', () => {
-      const subject = encodeURIComponent('Для тебя открытка');
-      if (order.mailEnabled) {
-        const form = element('form','','service-form');
-        const address = formField(form,'Почта получателя','email',{type:'email',maxLength:254});
-        submit(form,'Отправить открытку',async () => {
-          try {
-            await api(base+'/send-gift',{email:address.value});
-            form.replaceWith(element('p','Письмо принято к отправке.'));
-            status.textContent = '';
-          } catch (error) { status.textContent = error.message; }
-        });
-        email.replaceWith(form);
-        address.focus();
-      } else {
-        const gmail = makeLink('Открыть Gmail','https://mail.google.com/mail/?view=cm&fs=1&su='+subject+'&body='+mailBody,'secondary');
-        const outlook = makeLink('Открыть Outlook','https://outlook.live.com/mail/0/deeplink/compose?subject='+subject+'&body='+mailBody,'secondary');
-        for (const link of [gmail,outlook]) { link.target='_blank'; link.rel='noopener noreferrer'; }
-        email.replaceWith(actions(gmail,outlook,makeLink('Почтовая программа','mailto:?subject='+subject+'&body='+mailBody)));
-        status.textContent = 'Выберите почту, укажите адрес получателя и отправьте письмо.';
-        gmail.focus();
-      }
-    },'secondary');
-    buttons.append(email);
-    buttons.append(action('Скопировать сообщение',async () => {
-      try { await navigator.clipboard.writeText(message); status.textContent = 'Скопировано. Отправьте сообщение получателю.'; }
-      catch { field.focus(); field.select(); status.textContent = 'Скопируйте выделенный текст и отправьте его.'; }
-    },'secondary'),action('Я отправил(а) ссылку',complete,'text-button'));
-    dialog.classList.remove('delivery-film');
-    dialog.replaceChildren(element('h2','Поделиться открыткой'),field,buttons,status);
-    buttons.firstElementChild.focus();
-  }
-  document.body.append(dialog);
-  dialog.addEventListener('close',() => dialog.remove(),{once:true});
-  dialog.showModal();
-  if (reduced.matches) { share(); return; }
-  dialog.classList.add('delivery-film');
-  const video = element('video');
-  video.muted = true;
-  video.playsInline = true;
-  video.poster = '/assets/delivery/dispatch-poster.webp';
-  const skip = action('Пропустить видео',() => finish(),'secondary');
-  dialog.append(video,skip);
-  const finish = playLetterFilm(dialog,video,'/assets/delivery/dispatch.mp4',share);
-  skip.focus();
+  const field = element('textarea');
+  field.readOnly = true;
+  field.value = message;
+  field.setAttribute('aria-label','Сообщение со ссылкой');
+  const status = element('p');
+  status.setAttribute('role','status');
+  const buttons = actions();
+  if (navigator.share) buttons.append(action('Поделиться',async () => {
+    try { await navigator.share({text:message}); dialog.close(); }
+    catch (error) { if (error.name !== 'AbortError') status.textContent = 'Скопируйте сообщение и отправьте его в чат.'; }
+  }));
+  buttons.append(action('Скопировать сообщение',async () => {
+    try { await navigator.clipboard.writeText(message); status.textContent = 'Сообщение скопировано!'; }
+    catch { field.value=message; field.focus(); field.select(); status.textContent = 'Скопируйте выделенный текст и отправьте его.'; }
+  },navigator.share ? 'secondary' : 'primary'));
+  dialog.replaceChildren(element('h2','Поделиться открыткой'),field,buttons,status,action('Вернуться к заказу',()=>dialog.close(),'text-button'));
+  showOrderDialog(dialog,'share');
 }
 
 function shareActions(link, label = 'Поделиться', invitation = '') {
@@ -288,7 +343,7 @@ function prettyDate(value) {
 
 function loadError(error) {
   const status = error.status;
-  const retry = [401, 403].includes(status) ? makeLink('Восстановить доступ', '/recover', 'primary') :
+  const retry = [401, 403].includes(status) ? makeLink('Найти мои открытки', '/recover', 'primary') :
     action('Попробовать снова', () => location.reload(), 'secondary');
   messagePage(status === 410 ? 'Доступ завершён' : 'Страница недоступна', error.message, actions(retry, makeLink('На главную', '/', 'text-button')));
 }
@@ -482,7 +537,7 @@ async function join() {
   const title = heading('Добавьте своё пожелание', 'Собираем открытку для ' + (info.name ? '«' + info.name + '»' : 'близкого человека') + (holiday ? ' к празднику «' + holiday.label + '».' : '.'));
   const form = element('form', '', 'service-form');
   if (info.deadline) form.append(element('p', 'Организатор ждёт слова к ' + prettyDate(info.deadline) + '.', 'service-help'));
-  const message = formField(form, 'Ваше пожелание', 'message', { multiline: true, maxLength: 120 });
+  const message = formField(form, 'Ваше пожелание', 'message', { multiline: true, maxLength: 160 });
   const hints = {
     birthday: 'Что у вас однажды получилось особенно хорошо вместе?',
     'new-year': 'Какой общий момент этого года хочется запомнить?',
@@ -519,13 +574,28 @@ async function join() {
 
 function recover() {
   const form = element('form', '', 'service-form');
-  const email = formField(form, 'Email заказа', 'email', { type: 'email', autocomplete: 'email', maxLength: 254 });
-  submit(form, 'Получить ссылку', async () => {
-    await api('/api/recover', { email: email.value.trim() });
-    const copy = messagePage('Проверьте почту', 'Если заказ связан с этим адресом, письмо со ссылкой для входа придёт в ваш ящик. Проверьте также папку «Спам».', action('Ввести другой email', recover, 'secondary'));
-    moveFocus(copy.querySelector('h1'));
+  const email = formField(form, 'Почта заказа', 'email', { autocomplete: 'email', maxLength: 254 });
+  email.inputMode='email';
+  submit(form, 'Получить код', async () => {
+    const address=email.value.trim();
+    await api('/api/recover', {email:address});
+    const verify=element('form','','service-form');
+    const code=formField(verify,'Код из письма','code',{maxLength:6,autocomplete:'one-time-code'});
+    code.inputMode='numeric';
+    submit(verify,'Открыть мои открытки',async()=>{
+      const result=await api('/api/recover/verify',{email:address,code:code.value.trim()});
+      if(result.count) location.replace('/my');
+      else messagePage('Активных заказов нет','На эту почту нет действующих оплаченных открыток.',action('Указать другую почту',recover));
+    });
+    verify.append(action('Получить новый код',async()=>{
+      await api('/api/recover',{email:address});
+      code.value='';
+      say('Новый код отправлен');
+    },'secondary'),action('Изменить почту',recover,'text-button'));
+    messagePage('Проверьте почту','Код отправлен на '+address+'. Он действует 15 минут в этом браузере. Проверьте также папку «Спам».',verify);
+    code.focus();
   });
-  messagePage('Восстановить заказ', 'Укажите почту, которую оставили при оформлении.', form);
+  messagePage('Найти мои открытки','Укажите почту, которую оставили при покупке. Пришлём одноразовый код для доступа к действующим заказам.',form);
 }
 
 function responseList(answersList) {
@@ -548,18 +618,28 @@ function responseList(answersList) {
 
 function orderEdit(order, preview) {
   const details = document.createElement('details');
-  details.append(element('summary', 'Исправить имя или пожелание', 'disclosure-button'));
+  details.className='order-edit';
+  const toggle=element('summary', 'Исправить имя, подпись или пожелание', 'disclosure-button');
+  toggle.addEventListener('click',event=>{
+    event.preventDefault();
+    if(details.open) return history.back();
+    history.pushState({orderStep:'edit'},'');
+    details.open=true;
+  });
+  details.append(toggle);
   const form = element('form', '', 'service-form');
   const name = formField(form, 'Имя получателя', 'name', { maxLength: 30, value: order.card.name });
-  const message = formField(form, 'Пожелание', 'message', { multiline: true, maxLength: 120, value: order.card.message });
-  const draft = () => ({ ...order.card, name: name.value.trim(), message: message.value.trim() });
+  const message = formField(form, 'Пожелание', 'message', { multiline: true, maxLength: 160, value: order.card.message });
+  const signature = formField(form, 'Кто поздравляет', 'signature', { maxLength: 30, value: order.card.signature });
+  const draft = () => ({ ...order.card, signature: signature.value.trim(), name: name.value.trim(), message: message.value.trim() });
   form.addEventListener('input', () => renderCard(preview, draft()));
   details.addEventListener('toggle', () => renderCard(preview, details.open ? draft() : order.card, {open: details.open}));
-  form.append(element('p', 'Изменения видны в предпросмотре. Ссылка и срок открытки сохранятся.', 'service-help'));
+  form.append(element('p', 'Сохраните исправления перед отправкой. Чтобы отменить правки, сверните форму.', 'service-help'));
   submit(form, 'Сохранить исправления', async () => {
     try {
-      await api(base + '/edit', { name: name.value.trim(), message: message.value.trim(), version: order.version });
+      await api(base + '/edit', { signature: signature.value.trim(), name: name.value.trim(), message: message.value.trim(), version: order.version });
       await loadOrder();
+      if(history.state?.orderStep==='edit') history.back();
       say('Исправления сохранены');
     } catch (error) {
       if ([409, 410].includes(error.status)) await loadOrder();
@@ -603,19 +683,33 @@ function supportProof(order) {
   const block = document.createElement('details');
   block.append(element('summary', 'Помощь с заказом', 'disclosure-button'));
   block.append(element('p','Номер заказа: '+order.id,'service-help'));
-  const result = element('p');
-  result.setAttribute('role','status');
-  const create = async type => {
-    const proof = await api('/api/support/orders/'+encodeURIComponent(order.id)+'/proof',{type});
-    result.textContent = 'Одноразовый код для поддержки: '+proof.code+'. Действует 15 минут.';
-  };
-  block.append(actions(action('Код для исправления',()=>create('correction'),'text-button'),
-    action('Код для тестового возврата',()=>create('refund'),'text-button')),result);
+  const form = element('form', '', 'service-form');
+  const problem = formField(form, 'Что случилось?', 'problem', {multiline:true,maxLength:1000});
+  form.append(element('p','В письмо попадут номер заказа, сумма, оформление, имена и текст открытки. Не указывайте данные карты.','service-help'));
+  if (order.mailEnabled) {
+    submit(form,'Отправить в поддержку',async () => {
+      await api('/api/support/orders/'+encodeURIComponent(order.id)+'/contact',{problem:problem.value});
+      form.replaceWith(element('p','Обращение поставлено в очередь. Ответ придёт на почту, указанную при оформлении.'));
+    });
+  } else {
+    const link = makeLink('Открыть письмо и отправить','mailto:alexandrbaryshov@yandex.ru','secondary');
+    const update = () => {
+      const card = order.card || {};
+      const body = [problem.value,'Заказ '+order.id,order.amount+' ₽',card.holiday,card.theme,card.name,card.message,card.signature,
+        ...(card.wishes || []).map(w => w.signature+' — '+w.message)].join('\n');
+      link.href = 'mailto:alexandrbaryshov@yandex.ru?subject='+encodeURIComponent('Помощь с заказом '+order.id)+'&body='+encodeURIComponent(body);
+    };
+    update();
+    problem.addEventListener('input',update);
+    form.append(element('p','Отправьте письмо в почтовой программе или напишите на alexandrbaryshov@yandex.ru, указав номер заказа.'),link);
+  }
+  block.append(form);
   return block;
 }
 
 let pollTimer;
 function renderOrder(order) {
+  currentOrder=order;
   clearTimeout(pollTimer);
   const team = order.mode === 'team';
   const expired = order.expiresAt && new Date(order.expiresAt).getTime() <= Date.now();
@@ -625,26 +719,51 @@ function renderOrder(order) {
   }
   const paid = order.status === 'paid';
   const published = paid && !!order.giftUrl && !expired;
-  const title = expired ? 'Срок доступа завершён' : published ? 'Открытка готова к вручению' :
+  const ready = paid && !team && !published && !expired;
+  const title = expired ? 'Срок доступа завершён' : ready || published ? 'Открытка готова к вручению' :
     paid && team ? 'Оплачено, сбор открыт' : order.status === 'cancelled' ? 'Оплата отменена' : 'Проверяем оплату';
-  const explanation = expired ? 'Срок доступа к этому подарку закончился.' : published ? 'Поделитесь подарочной ссылкой с получателем.' :
+  const explanation = ready ? 'Проверьте имя, подпись и поздравление. До подтверждения отправки их можно исправить.' : expired ? 'Срок доступа к этому подарку закончился.' : published ? 'Поделитесь подарочной ссылкой с получателем.' :
     paid && team ? 'Можно приглашать участников до самого вручения. Когда все слова собраны, проверьте открытку.' :
     order.status === 'cancelled' ? 'Можно повторить оплату этой же открытки.' : 'Здесь появится результат после подтверждения оплаты.';
   const layout = element('div', '', 'service-layout service-layout--order');
   const panel = element('div', '', 'service-controls');
   const summary = element('section');
-  summary.append(heading(title, explanation));
+  const details=new URLSearchParams(location.search).get('view')==='details';
+  summary.append(heading(details ? 'Сведения о заказе' : title, explanation));
+  if(details) {
+    summary.classList.add('order-details');
+    summary.append(element('p','Номер заказа — '+order.id,'service-meta'));
+    const payment=order.paymentMode==='robokassa-live' ? 'Робокасса' :
+      order.paymentMode==='robokassa-test' ? 'Тестовая оплата через Робокассу' : 'Тестовая оплата без списания денег';
+    const status=paid ? 'Оплачено' : order.status==='cancelled' ? 'Оплата отменена' : 'Ожидает оплаты';
+    summary.append(element('p',status+(order.paidAt ? ' · '+new Date(order.paidAt).toLocaleString('ru-RU') : '')),
+      element('p',payment,'service-meta'));
+    if(order.card) summary.append(element('p','Кому — '+order.card.name),element('p',order.card.message),
+      element('p',order.card.signature ? 'От кого — '+order.card.signature : 'От коллектива'));
+  }
   if (Number.isFinite(Number(order.amount))) {
     summary.append(element('p', (team ? 'От коллектива' : 'Личная открытка') + ' · ' + Number(order.amount).toLocaleString('ru-RU') + ' ₽', 'service-meta'));
   }
   const preview = element('div', '', 'service-order-card service-preview');
   if (order.card && !expired) renderCard(preview, order.card, {open: paid && team && !published});
+  if(details && paid) {
+    if(order.expiresAt) summary.append(element('p','Ссылка действует до '+prettyDate(order.expiresAt),'service-meta'));
+    const back=history.state?.orderStep==='details' ? action('Вернуться к заказу',()=>history.back()) :
+      makeLink('Вернуться к заказу',location.pathname,'primary');
+    summary.append(actions(back,makeLink('Мои открытки','/my','secondary')));
+    layout.append(summary,order.card && !expired ? preview : art());
+    show(layout,'Сведения о заказе');
+    return;
+  }
   if (published) {
-    summary.append(action('Поделиться подарком', () => deliverGift(order, summary)));
-    const links = element('div', '', 'service-links');
-    summary.append(links);
+    summary.append(action('Отправить открытку', () => deliverGift(order)));
     if (order.expiresAt) summary.append(element('p', 'Ссылка действует до ' + prettyDate(order.expiresAt), 'service-meta'));
-    if (!team && !order.opened && order.card) summary.append(orderEdit(order, preview));
+    summary.append(actions(action('Скопировать ссылку',()=>copyText(fullUrl(order.giftUrl)),'secondary'),similarCard(order)));
+  } else if (ready) {
+    const edit=orderEdit(order,preview);
+    const send=action('Поделиться подарком',()=>confirmDelivery(order));
+    edit.addEventListener('toggle',()=>{send.disabled=edit.open;});
+    summary.append(edit,send);
   } else if (order.paymentsDisabled && ['pending','cancelled'].includes(order.status)) {
     summary.append(element('p','Приём оплаты откроется после активации магазина.'));
   } else if (order.status === 'cancelled' || order.status === 'pending') {
@@ -667,13 +786,17 @@ function renderOrder(order) {
     invite.append(shareActions(order.inviteUrl, 'Поделиться приглашением', invitation));
     summary.append(invite);
   }
-  if(paid && !expired) summary.append(supportProof(order));
+  if(paid && !expired) summary.append(action('Сведения о заказе',()=>{
+    history.pushState({orderStep:'details'},'',location.pathname+'?view=details');
+    renderOrder(order);
+    window.scrollTo(0,0);
+  },'text-button'),supportProof(order));
   panel.append(summary);
   // On narrow screens the reviewed card precedes the irreversible handoff.
   if (paid && team && !published && !expired && order.card) {
     layout.append(panel, preview, groupReview(order));
   } else {
-    if (published) panel.append(responseList(order.thanks));
+    if (published) panel.append(orderFeedback(order),responseList(order.thanks));
     layout.append(panel, order.card && !expired ? preview : art());
   }
   show(layout, 'Ваш заказ');
@@ -704,7 +827,7 @@ async function start() {
       case 'gift': gift(); break;
       case 'join': await join(); break;
       case 'thanks': await thanksPage(); break;
-      case 'orders': await loadOrder(); break;
+      case 'orders': await loadOrder(); restoreOrderStep(); break;
       case 'recover': recover(); break;
       default: messagePage('Страница не найдена', 'Проверьте адрес или вернитесь на главную.', makeLink('На главную', '/', 'primary'));
     }

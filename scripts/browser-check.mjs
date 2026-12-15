@@ -64,14 +64,10 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
 
   try {
     await author.goto('/');
-    if (!team && viewport.width > 768) {
-      const skip = author.getByRole('button', {name: 'Пропустить вступление'});
-      await expect(skip).toBeVisible();
-      await skip.click();
-    } else {
-      await expect(author.locator('#arrival-film')).toBeHidden();
-      await expect(author.locator('#arrival-video')).not.toHaveAttribute('src', /mp4/);
-    }
+    await expect(author.locator('#arrival-film')).toBeHidden();
+    await expect(author.locator('#arrival-video')).not.toHaveAttribute('src', /mp4/);
+    await expect(author.locator('.replay')).toHaveCount(0);
+    await expect(author.getByText('Каталог открыток по праздникам',{exact:true})).toHaveAttribute('href','/?view=holiday&mode=personal');
     const chooseMode = author.locator('.site-header [data-mode="personal"]');
     await expect(chooseMode).toBeVisible();
     await expect(author.locator('[data-mode="team"]:visible')).toHaveCount(0);
@@ -176,7 +172,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       return;
     }
     await author.locator('#preview-checkout').click();
-    await author.locator('#buyer-email').fill('qa@example.invalid');
+    await author.locator('#buyer-email').fill('qa@example.com');
     await author.locator('#pay-button').click();
     await author.waitForURL('**/test-bank/*');
     await inspect(author, 'test-bank');
@@ -198,16 +194,28 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await expect(author.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
     await inspect(author, 'order');
-    await author.getByRole('button', {name: 'Поделиться подарком'}).click();
-    if (!team) {
-      const skip = author.getByRole('button', {name: 'Пропустить видео'});
-      await expect(skip).toBeVisible();
-      await skip.click();
-    }
-    await author.getByRole('button',{name:'Отправить по почте'}).click();
-    await expect(author.getByRole('link',{name:'Открыть Gmail'})).toHaveAttribute('href',/body=.*%2Fgift%2F/);
+    if(!team) {
+      await author.getByRole('button',{name:'Поделиться подарком'}).click();
+      await author.getByRole('button',{name:'Вернуться к проверке'}).click();
+      await expect(author.getByText('Исправить имя, подпись или пожелание')).toBeVisible();
+      await author.getByRole('button',{name:'Поделиться подарком'}).click();
+      await author.getByRole('button',{name:'Подтвердить отправку'}).click();
+      await expect(author.getByText('Исправить имя, подпись или пожелание')).toHaveCount(0);
+    } else await author.getByRole('button',{name:'Отправить открытку'}).click();
+    await expect(author.locator('.delivery-film')).toHaveCount(0);
+    const sharing=author.locator('dialog[open]');
+    await expect(sharing.getByRole('button',{name:'Отправить по почте'})).toHaveCount(0);
+    const message=await sharing.locator('textarea').inputValue();
+    const nativeShare=await author.evaluate(()=>!!navigator.share);
+    await expect(sharing.getByRole('button')).toHaveText([...(nativeShare?['Поделиться']:[]),'Скопировать сообщение','Вернуться к заказу']);
     const gift = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать сообщение'}), 'gift');
-    await author.getByRole('button', {name: 'Я отправил(а) ссылку'}).click();
+    await expect.poll(async()=>(await author.evaluate(()=>navigator.clipboard.readText())).replaceAll('\r\n','\n')).toBe(message);
+    await expect(sharing.getByRole('status')).toHaveText('Сообщение скопировано!');
+    await sharing.getByRole('button',{name:'Вернуться к заказу'}).click();
+    await expect(author.getByText('Помогите нам стать лучше')).toBeVisible();
+    await expect(author.locator('.feedback-actions button svg[aria-hidden=true] path')).toHaveCount(2);
+    await author.getByRole('button',{name:'Скопировать ссылку',exact:true}).click();
+    await expect.poll(()=>author.evaluate(()=>navigator.clipboard.readText())).toBe(message.split('\n').at(-1));
     await author.getByRole('button',{name:'Оставить отзыв'}).click();
     if (viewport.width < 600) {
       const field = await author.getByLabel('Ваш отзыв об открытке').boundingBox();
@@ -217,7 +225,22 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await author.getByLabel('Ваш отзыв об открытке').fill('Получателю понравилось!');
     await author.getByRole('button',{name:'Отправить отзыв'}).click();
-    await expect(author.getByText('Спасибо за отзыв!')).toBeVisible();
+    await expect(author.getByText('Спасибо за отзыв! Благодаря Вам мы становимся лучше')).toBeVisible();
+    await author.getByRole('button',{name:'Предложить идею и получить скидку 15%'}).click();
+    await author.getByLabel('Ваша идея открытки').fill('Весенние цветы');
+    await author.getByRole('button',{name:'Отправить идею'}).click();
+    await expect(author.getByText(/Спасибо за Вашу идею!.*15%/)).toBeVisible();
+    if(!team && !mbps) {
+      const clone=await author.context().newPage();
+      await clone.goto(author.url());
+      await clone.getByRole('button',{name:'Создать похожую'}).click();
+      await clone.waitForURL('**/create/*');
+      await expect(clone.locator('#recipient-name')).toHaveValue('Варя');
+      await expect(clone.locator('#greeting-text')).toHaveValue('Спасибо за наши воскресные прогулки!');
+      const copy=await (await clone.request.get('/api/drafts/'+new URL(clone.url()).pathname.split('/').pop())).json();
+      assert.equal(copy.orderUrl,null);
+      await clone.close();
+    }
     if (mbps) await openColdGift(guest, gift, mbps);
     else await guest.goto(gift);
     await expect(guest.getByText('Варя', {exact: true})).toHaveCount(0);
@@ -317,7 +340,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await guest.locator('#preview-checkout').click();
       await expect(guest.locator('#idea-promo')).toHaveValue('Спасибо');
       await expect(guest.locator('#payment-price')).toHaveText('84,15 ₽');
-      await guest.locator('#buyer-email').fill('newbuyer@example.invalid');
+      await guest.locator('#buyer-email').fill('newbuyer@example.com');
       await guest.locator('#pay-button').click();
       await guest.waitForURL('**/test-bank/*');
       await expect(guest.locator('#summary')).toContainText('84.15');

@@ -151,7 +151,7 @@ export function renderSearchPage({ html, origin, entries, isCatalog, holiday, ex
     <p>${escape(page.description + price)}</p>
     ${section && !item ? links('Примеры оформления', section.examples) : ''}
     ${links('Открытки по праздникам', [...groups.filter(group => group !== page),
-      ...(page === catalog ? [] : [{ href: catalog.href, label: 'Каталог открыток' }])])}
+      ...(page === catalog ? [] : !isCatalog ? [{ href: '/?view=holiday&mode=personal', label: 'Каталог открыток по праздникам' }] : [{ href: catalog.href, label: 'Каталог открыток' }])])}
   </section>`;
   return html.replace(/<title>.*?<\/title>/, () => '<title>' + escape(title) + '</title>')
     .replace(/<meta name="description"[^>]*>/, () => meta)

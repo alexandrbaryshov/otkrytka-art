@@ -54,3 +54,9 @@ export async function deliverNextMail() {
     await tx.query('UPDATE mail_queue SET sent_at=now() WHERE id=$1',[mail.id]);
   });
 }
+
+export async function sendRecoveryCode(address, code) {
+  await transport.sendMail({from:process.env.MAIL_FROM,to:{name:'',address},
+    subject:'Вход в «Мои открытки»',
+    text:'Ваш одноразовый код — '+code+'. Введите его в течение 15 минут в браузере, где запросили код. Никому его не сообщайте. Если вы не запрашивали код, проигнорируйте письмо.'});
+}

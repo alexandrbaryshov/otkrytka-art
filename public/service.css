@@ -14,7 +14,7 @@
 .service-lead { margin: .85rem 0 1.4rem; color: var(--quiet); line-height: 1.6; }
 .service-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
 .service-layout > *, .service-stack > *, .service-form { min-width: 0; }
-.service-layout--order { align-items: start; }
+.service-layout--order { align-items: start; overflow-wrap: anywhere; }
 .service-stack { width: min(100%, 38rem); margin-inline: auto; overflow-wrap: anywhere; }
 .service-stack--gift { text-align: center; }
 
@@ -83,6 +83,7 @@
   to { opacity:1; transform:translateY(0); }
 }
 
+.feedback-actions button svg { width:22px; height:22px; stroke:var(--clay); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
 .service-actions.feedback-actions { display:grid; justify-items:start; }
 @media (max-width: 44rem) {
   .service-actions.feedback-actions { grid-template-columns:minmax(0,1fr); justify-items:stretch; }

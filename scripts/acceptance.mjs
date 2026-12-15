@@ -118,20 +118,31 @@ test('A personal publication is private until consciously opened and thank-you i
   assert.ok(totalBefore);
   await confirmTestOrder(author, order);
   assert.equal(await counter(), totalBefore, 'Simulated orders must not increment the public counter');
-  const paid = await success(await author(orderApi));
+  let paid = await success(await author(orderApi));
   assert.equal(paid.status, 'paid');
   const guest = browser();
+  assert.equal(paid.giftUrl,null);
+  const corrected = 'Увидимся этим летом!';
+  const edit = await author(orderApi + '/edit', 'POST', {name: updated.name, signature: "Мария", message: corrected, version: paid.version});
+  assert.ok(edit.ok);
+  assert.equal((await author(orderApi+'/hand','POST',{version:paid.version})).status,409);
+  const reviewed=await success(await author(orderApi));
+  await success(await author(orderApi+'/hand','POST',{version:reviewed.version}));
+  paid=await success(await author(orderApi));
+  assert.ok(Math.abs(Date.parse(paid.expiresAt)-Date.now()-90*86400000)<60000);
+  assert.equal((await author(orderApi+'/edit','POST',{version:paid.version,name:'Вася',message:'Привет'})).status,409);
   const envelope = await guest(paid.giftUrl);
   assert.equal(envelope.status, 200);
   assert.ok(envelope.headers.get('cache-control')?.includes('no-store'));
   const source = await envelope.text();
   assert.ok(!source.includes(updated.name));
   assert.ok(!source.includes(updated.message));
-  const corrected = 'Увидимся этим летом!';
-  const edit = await author(orderApi + '/edit', 'POST', {name: updated.name, message: corrected, version: paid.version});
-  assert.ok(edit.ok, 'A messenger preview must not lock edits');
+
   const gift = await success(await guest(api(paid.giftUrl) + '/open', 'POST', {}));
   assert.equal(gift.card.message, corrected);
+  assert.equal(gift.card.signature, 'Мария');
+  await success(await guest(api(paid.giftUrl)+'/open','POST',{}));
+  assert.deepEqual((await success(await browser()(api(paid.giftUrl)+'/open','POST',{}))).card,gift.card);
   const current = await success(await author(orderApi));
   assert.ok(current.opened);
   const locked = await author(orderApi + '/edit', 'POST', {name: 'Лера', message: 'Поздняя правка', version: current.version});
@@ -192,6 +203,7 @@ test('An idea earns one three-month discount across simultaneous checkouts',asyn
   const first = await newDraft(author,'personal');
   const order = await createOrder(author,first.route,first.updated.version);
   await confirmTestOrder(author,order);
+  await success(await author(api(order.orderUrl)+'/hand','POST',{version:(await success(await author(api(order.orderUrl)))).version}));
   const path = '/api/support'+order.orderUrl+'/idea';
   const submitIdea = () => author(path,'POST',{idea:'Весенний сад'}).then(success);
   const promo = await submitIdea();
@@ -204,7 +216,7 @@ test('An idea earns one three-month discount across simultaneous checkouts',asyn
   })));
   assert.deepEqual(attempts.map(response => response.status).sort(),[200,400]);
   const discounted = await success(attempts.find(response => response.ok));
-  assert.equal((await success(await author(api(discounted.orderUrl)))).amount,79.2);
+  assert.equal((await success(await author(api(discounted.orderUrl)))).amount,84.15);
   assert.equal((await submitIdea()).code,null);
 });
 
@@ -212,11 +224,20 @@ test('Greeting fields accept their exact limit and reject excess input', async (
   const author = browser();
   const {route, updated} = await newDraft(author, 'personal');
   let version = updated.version;
-  for (const [key, length] of Object.entries({name:30, message:120, signature:30})) {
+  for (const [key, length] of Object.entries({name:30, message:160, signature:30})) {
     const value = 'Я'.repeat(length);
     const result = await success(await author(route, 'PATCH', {version, [key]:value}));
     version = result.version;
     assert.equal(result[key], value);
     assert.equal((await author(route, 'PATCH', {version, [key]:value+'а'})).status, 400);
   }
+});
+
+test('Checkout checks the buyer domain before payment', async () => {
+  const author = browser();
+  const {route, updated} = await newDraft(author,'personal');
+  for (const email of ['a@example.co','a@.ru','a@@example.com','a@example.ru.']) {
+    assert.equal((await author(route+'/order','POST',{version:updated.version,email})).status,400);
+  }
+  await success(await author(route+'/order','POST',{version:updated.version,email:'buyer@почта.рф'}));
 });

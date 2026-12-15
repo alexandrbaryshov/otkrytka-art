@@ -72,11 +72,21 @@ export async function checkMobileJourney(browser, base) {
     // Switch the design immediately after typing, without waiting for autosave.
     const greeting = 'Пусть дома будет тепло и уютно!';
     await expect(page.locator('#card-form input[type=file]')).toHaveCount(0);
-    await expect(page.locator('#card-form label small')).toHaveText(['до 30 знаков','до 120 знаков','до 30 знаков']);
+    await expect(page.locator('#card-form label small')).toHaveText(['до 30 знаков','до 160 знаков','до 30 знаков']);
     await page.locator('#recipient-name').fill('Варя');
     await page.locator('#signature').fill('Катя');
     await page.locator('#greeting-text').fill(greeting);
     await tap('[data-screen="editor"] .back');
+    await screen('demo');
+    await tap('#demo-personalize');
+    assert.equal(await checkDraft('christmas','christmas-fairy-tale'),original);
+    await expect(page.locator('#greeting-text')).toHaveValue(greeting);
+    await tap('[data-action="change-design"]');
+    await christmasCarousel();
+    await tap('[data-screen="cards"] .back');
+    assert.equal(await checkDraft('christmas','christmas-fairy-tale'),original);
+    await expect(page.locator('#greeting-text')).toHaveValue(greeting);
+    await tap('[data-action="change-design"]');
     await christmasCarousel();
     await tap('[data-theme-shift="1"]');
     await expect(current).toHaveAttribute('aria-label', 'Стеклянный ангел');
@@ -90,7 +100,7 @@ export async function checkMobileJourney(browser, base) {
     const config = await (await page.request.get('/api/config')).json();
     if (config.payments === 'test') {
       await checkout.tap();
-      await page.locator('#buyer-email').fill('journey@example.invalid');
+      await page.locator('#buyer-email').fill('journey@example.com');
       await page.goBack();
       await screen('preview');
       await page.goForward();
@@ -102,16 +112,44 @@ export async function checkMobileJourney(browser, base) {
       await expect(page.locator('#greeting-text')).toHaveValue(greeting);
       await tap('#card-form [type="submit"]');
       await checkout.tap();
-      await expect(page.locator('#buyer-email')).toHaveValue('journey@example.invalid');
+      await expect(page.locator('#buyer-email')).toHaveValue('journey@example.com');
       await tap('#pay-button');
       await page.waitForURL('**/test-bank/*');
       await page.getByRole('button', {name: 'Подтвердить тестовый заказ'}).tap();
       await page.waitForURL('**/orders/*');
       await expect(page.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
-      // One browser Back must get past every step of the now-locked draft.
-      await page.goBack({waitUntil: 'commit'});
-      await page.waitForURL(url => url.origin === base.origin && /^\/catalog(?:\/|$)/.test(url.pathname));
-      await expect(page.locator('#theme-caption:visible, #demo-title:visible')).toHaveText('Стеклянный ангел');
+      const orderUrl=page.url();
+      const button=name=>page.getByRole('button',{name,exact:true});
+      await page.goBack();
+      await expect(page.getByRole('heading',{name:'Сведения о заказе'})).toBeVisible();
+      await expect(page.locator('main')).toContainText('Тестовая оплата');
+      await expect(page.locator('main')).toContainText(greeting);
+      await page.goForward();
+      await expect(page).toHaveURL(orderUrl);
+      await page.locator('.order-edit summary').tap();
+      await expect(page.locator('.order-edit')).toHaveAttribute('open','');
+      await page.goBack();
+      await expect(page.locator('.order-edit')).not.toHaveAttribute('open','');
+      await button('Поделиться подарком').tap();
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      await page.goBack();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page).toHaveURL(orderUrl);
+      await page.goForward();
+      await button('Подтвердить отправку').tap();
+      await expect(button('Скопировать сообщение')).toBeVisible();
+      await page.goBack();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(button('Скопировать ссылку')).toBeVisible();
+      await page.goBack();
+      await expect(page.getByRole('heading',{name:'Сведения о заказе'})).toBeVisible();
+      await page.getByRole('link',{name:'Вернуться к заказу'}).tap();
+      await expect(button('Скопировать ссылку')).toBeVisible();
+      await expect(page.getByText('Исправить имя, подпись или пожелание')).toHaveCount(0);
+      await button('Сведения о заказе').tap();
+      await expect(page.locator('.order-details')).toContainText('Номер заказа');
+      await button('Вернуться к заказу').tap();
+      await expect(button('Скопировать ссылку')).toBeVisible();
     } else {
       await expect(checkout).toBeDisabled();
     }

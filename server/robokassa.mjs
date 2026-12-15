@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import { query, transaction } from './db.mjs';
-import { event, fail, publish, queue } from './domain.mjs';
+import { event, fail, queue } from './domain.mjs';
 
 export const paymentMode = process.env.PAYMENT_MODE || 'test';
 const external = ['robokassa-test','robokassa-live'].includes(paymentMode);
@@ -41,7 +41,7 @@ bank.post('/result', express.urlencoded({extended:false,limit:'8kb'}), async(req
     if (row.status!=='pending') fail(409,'Заказ закрыт.');
     await tx.query("UPDATE drafts SET status='paid',paid_at=now(),last_activity=now(),version=version+1 WHERE id=$1",[row.id]);
     await event(tx,paymentMode==='robokassa-live'?'payment_confirmed':'test-payment',row.id);
-    if(row.card.mode==='personal') await publish(tx,row); else await queue(tx,row,'paid-collection');
+    if(row.card.mode==='team') await queue(tx,row,'paid-collection');
   });
   res.type('text').send('OK'+InvId);
 });

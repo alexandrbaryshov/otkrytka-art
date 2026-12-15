@@ -42,12 +42,13 @@ app.use((req,res,next)=>{
   let secret=getCookie(req,'ot_author');
   if(!/^[a-zA-Z0-9_-]{32}$/.test(secret)){
     secret=token();
-    if(req.path==='/' || req.path.startsWith('/catalog') || (req.method==='POST' && (req.path==='/api/drafts' || /^\/api\/gift\/[\w-]+\/open$/.test(req.path) || req.path.endsWith('/restore'))))
+    if(req.path==='/' || req.path.startsWith('/catalog') || (req.method==='POST' && (req.path==='/api/drafts' || req.path==='/api/recover' || /^\/api\/gift\/[\w-]+\/open$/.test(req.path) || req.path.endsWith('/restore'))))
       res.cookie('ot_author',secret,{...cookieOptions,maxAge:400*86400000});
   }
   req.owner=digest(secret);next();
 });
 app.use('/robokassa',bank);
+app.use('/api/recover',rateLimit({windowMs:900000,limit:20,standardHeaders:true,legacyHeaders:false,message:{error:'Повторите через 15 минут.'}}));
 app.use('/api',rateLimit({windowMs:60000,limit:350,standardHeaders:true,legacyHeaders:false,message:{error:'Слишком много запросов. Попробуйте через минуту.'}}));
 app.use('/api',(req,_res,next)=>{
   if(!['GET','HEAD','OPTIONS'].includes(req.method)) {

@@ -24,6 +24,7 @@ export async function transaction(work) {
   } finally { client.release(); }
 }
 const schema = [
+  'CREATE TABLE IF NOT EXISTS recovery_codes (email_key text PRIMARY KEY, owner text NOT NULL, proof text NOT NULL, attempts integer NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL)',
   'CREATE SEQUENCE IF NOT EXISTS robokassa_invoice',
   'CREATE TABLE IF NOT EXISTS postcard_total (singleton boolean PRIMARY KEY CHECK (singleton), total bigint NOT NULL)',
   'INSERT INTO postcard_total VALUES (true, 2027) ON CONFLICT DO NOTHING',
@@ -35,6 +36,8 @@ const schema = [
     expires_at timestamptz, opened_at timestamptz, amount integer, refunded_at timestamptz)`,
   `CREATE TABLE IF NOT EXISTS card_ideas (draft text PRIMARY KEY REFERENCES drafts ON DELETE CASCADE, idea text NOT NULL, code text UNIQUE NOT NULL, used boolean NOT NULL DEFAULT false)`,
   "ALTER TABLE card_ideas ADD COLUMN IF NOT EXISTS expires_at timestamptz NOT NULL DEFAULT (now() + interval '3 months')",
+  'ALTER TABLE card_ideas ADD COLUMN IF NOT EXISTS percent smallint NOT NULL DEFAULT 20',
+  'ALTER TABLE card_ideas ALTER COLUMN percent SET DEFAULT 15',
   'ALTER TABLE card_ideas ALTER COLUMN code DROP NOT NULL',
   'UPDATE card_ideas SET code=NULL WHERE used AND code IS NOT NULL',
   "ALTER TABLE drafts ADD COLUMN IF NOT EXISTS payment_mode text NOT NULL DEFAULT 'test', ADD COLUMN IF NOT EXISTS invoice bigint",

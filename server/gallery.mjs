@@ -102,9 +102,9 @@ function card(theme, holiday, index, p, open, previous) {
     <span class="card-cover" aria-hidden="true">${artwork}${cover.preview?'<b>'+escape(cover.preview)+'</b>':''}</span></button>`;
 }
 
-function carousel(themes, holiday, label, params, selected, examples, general) {
+function carousel(themes, holiday, label, params, selected, examples, general, fromEditor) {
   const active = Math.max(0,themes.findIndex(t=>t.id===selected));
-  const previous = theme => general ? '/' : link('/',{...params,view:'holiday',holiday,selected:theme?.id});
+  const previous = theme => fromEditor ? '/create/'+params.edit : general ? '/' : link('/',{...params,view:'holiday',holiday,selected:theme?.id});
   if (!themes.length) return `<section class="screen centered" data-screen="cards">${back(previous(null))}
     <h1>Каталог обновляется</h1><a class="primary" href="/?view=holiday">Выбрать другой праздник</a></section>`;
   const open = t => examples ? link('/catalog/'+t.id,{holiday}) :
@@ -169,7 +169,7 @@ export function renderGallery({ html, entries, holiday, example, query, isCatalo
 
   const holidays = holidayOptions();
   const markup = isCatalog
-    ? carousel(themes,holiday,holidays.find(h=>h.id===holiday)?.label,params,selected,examples,examples && !query.holiday)
+    ? carousel(themes,holiday,holidays.find(h=>h.id===holiday)?.label,params,selected,examples,examples && !query.holiday,edit && query.from==='editor')
     : wheel(holidays,holiday,{...params,selected},availableHolidays(entries));
   // The picker works with ordinary links while the small swipe module is in flight.
   return stepPage(html,isCatalog?'cards':'holiday',examples?0:isCatalog?3:2)

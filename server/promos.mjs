@@ -44,9 +44,9 @@ export async function checkoutPrice(tx, row, owner, email, promo) {
   const full = offers[row.card.mode]*100;
   if (!promo) return {amount:full};
   if (promo !== thanks) {
-    const redeemed = await tx.query('UPDATE card_ideas SET used=true,code=NULL WHERE code=$1 AND expires_at>now() RETURNING draft',[promo]);
+    const redeemed = await tx.query('UPDATE card_ideas SET used=true,code=NULL WHERE code=$1 AND expires_at>now() RETURNING draft,percent',[promo]);
     if (!redeemed.rows.length) fail(400,'Промокод недействителен. Проверьте код и срок его действия.');
-    return {amount:Math.round(full*.8)};
+    return {amount:Math.round(full*(100-redeemed.rows[0].percent)/100)};
   }
   if (row.owner !== owner) unavailable();
   const grant = await findGrant(tx,owner);

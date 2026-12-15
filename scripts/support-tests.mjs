@@ -46,20 +46,20 @@ test('Support corrections and a full simulated refund need case-specific authori
   const gift='/api'+published.giftUrl;
   assert.equal((await guest(gift+'/open',{})).card.message,correction.message);
   const revised = {...correction,version:published.version,message:'Поздравляем от всей команды'};
-  await staff(supportRoute+'/correct',{...revised,code:code.code},403);
+  await staff(supportRoute+'/correct',{...revised,code:code.code},409);
   const secondCode=await owner(supportRoute+'/proof','POST',{type:'correction'});
-  await staff(supportRoute+'/correct',{...revised,code:secondCode.code});
+  await staff(supportRoute+'/correct',{...revised,code:secondCode.code},409);
   const after=await owner(route,'GET');
   assert.equal(after.giftUrl,published.giftUrl);
   assert.equal(after.expiresAt,published.expiresAt);
-  assert.equal((await guest(gift+'/open',{})).card.message,revised.message);
+  assert.equal((await guest(gift+'/open',{})).card.message,correction.message);
 
   const refundCode=await owner(supportRoute+'/proof','POST',{type:'refund'});
   const refund={version:after.version,reason:'Проверка возврата по заявке владельца',code:refundCode.code};
   const result=await staff(supportRoute+'/refund',refund);
   assert.deepEqual(await staff(supportRoute+'/refund',refund),result);
   const history = await staff(supportRoute);
-  assert.equal(history.audit.length,3);
+  assert.equal(history.audit.length,2);
   assert.equal(history.audit[0].action,'test-refund');
   await guest(gift+'/open',{},410);
   assert.equal((await fetch(origin+gift+'/pdf')).status,404);
