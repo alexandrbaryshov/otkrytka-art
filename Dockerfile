@@ -12,7 +12,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY server server
-COPY public/templates.js public/occasions.js public/picker-layout.js public/
+COPY public/templates.js public/occasions.js public/picker-layout.js public/buyer-email.js public/
 COPY package.json .
 RUN mkdir /app/data && chown node:node /app/data
 USER node
