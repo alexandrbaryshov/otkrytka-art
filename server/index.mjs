@@ -104,7 +104,7 @@ app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   }
   const entries=await publicCatalog();
   const slug=typeof req.params.theme==='string'?req.params.theme:'';
-  const example=entries.find(theme=>theme.id===slug && (!requested || fitsHoliday(theme, requested)));
+  const example=entries.find(theme=>theme.id===slug && fitsHoliday(theme, requested || theme.holiday || 'birthday'));
   if(slug && !example) return res.status(404).sendFile(page('missing.html'));
   const holiday=requested || example?.holiday || (isCatalog ? 'birthday' : undefined);
   const editions=JSON.stringify(entries.map(({id,version})=>[id,version]));

@@ -49,3 +49,17 @@ test('The picker keeps an older draft edition while the public page uses the pub
   const direct = await html('/catalog/anime?holiday=new-year&edition=2');
   assert.match(direct, /class="demo-poster" src="\/assets\/cards\/new-year\/anime\/anime-new-year\.webp"/);
 });
+
+test('Birthday lists the paper cake only, keeping handmade for New Year', async () => {
+  for(const path of ['/catalog','/catalog?holiday=birthday','/catalog?mode=personal&holiday=birthday&selected=handmade']) {
+    const page=await html(path);
+    assert.doesNotMatch(page,/data-id="handmade"/);
+    assert.match(page,/data-id="paper-cake"/);
+  }
+  assert.match(await html('/catalog?holiday=new-year'),/data-id="handmade"/);
+  assert.equal((await fetch(base+'/catalog/handmade?holiday=birthday')).status,404);
+  const sitemap=await html('/sitemap.xml');
+  assert.doesNotMatch(sitemap,/handmade\?holiday=birthday/);
+  assert.match(sitemap,/paper-cake\?holiday=birthday/);
+  assert.match(sitemap,/handmade\?holiday=new-year/);
+});

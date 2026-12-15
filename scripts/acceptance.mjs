@@ -54,7 +54,7 @@ before(async () => {
 
 async function newDraft(author, mode) {
   const draft = await success(await author('/api/drafts', 'POST', {
-    mode, theme: 'handmade', holiday: 'birthday',
+    mode, theme: 'paper-cake', holiday: 'birthday',
   }));
   const route = '/api/drafts/' + draft.id;
   const input = { name: 'Лера', signature: 'Саша', message: 'Помнишь нашу поездку?', version: draft.version };

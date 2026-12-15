@@ -435,6 +435,7 @@ designs['paper-cake']={published:1,versions:{1:{
 export const catalog = Object.values(designs).map(design => design.versions[design.published]);
 
 export function fitsHoliday(template, holiday) {
+  if (holiday === 'birthday' && template.id === 'handmade') return false;
   if (holiday === 'christmas' || holiday === 'wedding') return template.holiday === holiday;
   return !template.holiday || template.holiday === holiday;
 }

@@ -24,7 +24,7 @@ function client() {
 
 test('Support corrections and a full simulated refund need case-specific authorization and retain the audit history', async () => {
   const buyer = client(), staff = client(), guest = client();
-  const own = await buyer('/api/drafts', {mode:'team',theme:'handmade',holiday:'birthday'}, 201);
+  const own = await buyer('/api/drafts', {mode:'team',theme:'paper-cake',holiday:'birthday'}, 201);
   const owner = (url, method, data) => buyer(url, data, 200, method);
   const route='/api/orders/'+own.id, supportRoute='/api/support/orders/'+own.id;
   const saved = await owner('/api/drafts/'+own.id,'PATCH',{version:own.version,name:'Варя',message:'С праздником!',signature:'Коллеги'});

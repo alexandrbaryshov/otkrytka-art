@@ -33,7 +33,7 @@ test('Restart preserves the card and its management link grants access to one dr
   });
   try {
     const url = await boot();
-    const body = {mode:'personal',holiday:'birthday',theme:'handmade'};
+    const body = {mode:'personal',holiday:'birthday',theme:'paper-cake'};
     const first = await request(url+'/api/drafts','POST',body);
     assert.equal(first.status,201);
     const author = cookieOf(first);
