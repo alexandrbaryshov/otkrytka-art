@@ -135,20 +135,23 @@ export async function activityReport(since) {
       FROM metric_actions WHERE created_at>=$1 GROUP BY kind ORDER BY kind`, [since]),
     query(`WITH traffic AS (SELECT v.id,v.source,v.campaign FROM metric_visits v JOIN metric_views s ON s.visit=v.id AND s.surface='store' WHERE s.created_at>=$1)
       SELECT t.source,t.campaign,count(DISTINCT t.id)::int AS visits,count(d.id)::int AS drafts,
-        count(d.id) FILTER(WHERE d.status='paid')::int AS paid
+        count(DISTINCT d.entry_session)::int AS creators,
+        count(DISTINCT t.id) FILTER(WHERE d.payment_mode='robokassa-live' AND d.amount>0)::int AS checkouts,
+        count(DISTINCT t.id) FILTER(WHERE d.payment_mode='robokassa-live' AND d.paid_at IS NOT NULL AND d.amount>0)::int AS buyers,
+        count(d.id) FILTER(WHERE d.payment_mode='robokassa-live' AND d.paid_at IS NOT NULL AND d.amount>0)::int AS paid
       FROM traffic t LEFT JOIN drafts d ON d.entry_session=t.id GROUP BY t.source,t.campaign ORDER BY visits DESC`, [since]),
     query(`SELECT (created_at AT TIME ZONE 'Europe/Moscow')::date::text AS day,count(*)::int AS visits
       FROM metric_views WHERE surface='store' AND created_at>=$1 GROUP BY 1 ORDER BY 1`, [since]),
     query(`SELECT surface,sum(total)::int AS requests FROM metric_previews
       WHERE day>=($1::timestamptz AT TIME ZONE 'Europe/Moscow')::date GROUP BY surface ORDER BY surface`, [since]),
     // One storefront observation per browser and calendar day ignores refreshes;
-    // test purchases count distinct paid orders, including two on the same day.
+    // live purchases count distinct paid orders, including two on the same day.
     query(`WITH visits AS (
       SELECT 'visits' AS kind,v.browser,(s.created_at AT TIME ZONE 'Europe/Moscow')::date AS day
       FROM metric_views s JOIN metric_visits v ON v.id=s.visit WHERE s.surface='store' GROUP BY 1,2,3
     ), purchases AS (
       SELECT 'purchases' AS kind,v.browser,(d.paid_at AT TIME ZONE 'Europe/Moscow')::date AS day
-      FROM drafts d JOIN metric_visits v ON v.id=d.entry_session WHERE d.status='paid'
+      FROM drafts d JOIN metric_visits v ON v.id=d.entry_session WHERE d.payment_mode='robokassa-live' AND d.paid_at IS NOT NULL AND d.amount>0
     ), sequenced AS (
       SELECT kind,browser,day,row_number() OVER ordering AS pos,lead(day) OVER ordering AS repeat_day
       FROM (SELECT * FROM visits UNION ALL SELECT * FROM purchases) t

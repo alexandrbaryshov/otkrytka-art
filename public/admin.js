@@ -73,7 +73,7 @@ function flowTable(data) {
     head.append(th);
   }
   const body = table.createTBody();
-  for (const [field, title] of [['drafts', 'Созданы'], ['paid', 'Тестовые оплаты'], ['published', 'Опубликованы'], ['opened', 'Открыты']]) {
+  for (const [field, title] of [['drafts', 'Созданы'], ['paid', 'Реальные оплаты'], ['published', 'Опубликованы'], ['opened', 'Открыты']]) {
     const row = body.insertRow();
     const header = node('th', title);
     header.scope = 'row';
@@ -141,18 +141,28 @@ function activitySections(activity) {
       const row = activity.actions.find(item => item.kind === code);
       return [label, format(row?.observations || 0), format(row?.subjects || 0)];
     })));
-  const attribution = section('Источники витрины');
-  if (!activity.sources.length) {
+  const attribution = section('Конверсия в оплату');
+  const rate = (count, base) => base ? (count / base).toLocaleString('ru-RU', { style: 'percent', maximumFractionDigits: 2 }) : '—';
+  const sum = key => activity.sources.reduce((total, item) => total + item[key], 0);
+  const traffic = sum('visits');
+  if (!traffic) {
     attribution.append(node('p', 'За выбранный период визиты на витрину пока не зарегистрированы.'));
   } else {
-    attribution.append(node('p', 'Учитываем черновики, созданные в визит на витрину, и их тестовые оплаты к моменту отчёта.'));
-    attribution.append(dataTable('Входные визиты и созданные из них открытки', ['Источник / кампания', 'Визиты', 'Черновики', 'Тестовые оплаты'],
-      activity.sources.map(item => [[item.source || 'Источник неизвестен', item.campaign].filter(Boolean).join(' / '), format(item.visits), format(item.drafts), format(item.paid)])));
+    attribution.append(numbers([
+      ['Визиты с оплатой', rate(sum('buyers'), traffic)],
+      ['Из оформления в оплату', rate(sum('buyers'), sum('checkouts'))],
+    ]));
+    attribution.append(node('p', 'Берём визиты на витрину за период и заказы из созданных в них черновиков. Учитываем реальные оплаты к моменту отчёта, даже если покупатель вернулся позже. Каждый визит считаем один раз на каждом этапе.'));
+    attribution.append(dataTable('Путь к покупке', ['Этап', 'Визиты', 'Доля от всех визитов'],
+      [['Витрина', traffic], ['Создали открытку', sum('creators')], ['Оформили заказ', sum('checkouts')], ['Оплатили', sum('buyers')]]
+        .map(([label, count]) => [label, format(count), rate(count, traffic)])));
+    attribution.append(dataTable('Источники витрины', ['Источник / кампания', 'Визиты', 'С оплатой', 'Конверсия', 'Оплаченные заказы'],
+      activity.sources.map(item => [[item.source || 'Источник неизвестен', item.campaign].filter(Boolean).join(' / '), format(item.visits), format(item.buyers), rate(item.buyers, item.visits), format(item.paid)])));
   }
-  const sections = [visits, reading, attribution];
+  const sections = [attribution, visits, reading];
   if (activity.cohorts?.length) {
     const cohorts = section('Возвращение по месяцам');
-    cohorts.append(node('p', 'Группы за последние 24 месяца, независимо от периода вверху. Процент считается среди браузеров, для которых окно уже завершилось. Покупки здесь тестовые, связь между устройствами пока недоступна.'));
+    cohorts.append(node('p', 'Группы за последние 24 месяца, независимо от периода вверху. Процент считается среди браузеров, для которых окно уже завершилось. Учитываются реальные покупки, связь между устройствами пока недоступна.'));
     for (const [kind, title] of [['visits', 'Новый визит в другой день'], ['purchases', 'Второй оплаченный заказ']]) {
       const rows = activity.cohorts.filter(item => item.kind === kind);
       if (!rows.length) continue;
@@ -211,10 +221,13 @@ function monitorSection(monitor) {
 function renderReport(data) {
   const mode = data.config?.payments;
   const overview = section('Продажи и вручения');
-  overview.append(node('p', mode === 'test' ? 'Включена тестовая оплата. Сумма тестовых заказов не входит в выручку.' : 'Приём платежей выключен. Здесь видны результаты проверок сервиса.'));
+  const message = mode === 'robokassa-live' ? 'Приём платежей включён.' :
+    mode === 'disabled' ? 'Приём платежей выключен.' : 'Включена тестовая оплата.';
+  overview.append(node('p', message + ' Продажи считаются по дате оплаты, включая заказы без данных о визите. Сумма до вычета комиссий и возвратов.'));
   overview.append(numbers([
-    ['Реальные продажи', '0 ₽'],
-    ['Оплачено в тестовом режиме, заказов', format(data.paid)],
+    ['Сумма оплат', (data.gross / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'RUB' })],
+    ['Реальные оплаты, заказов', format(data.paid)],
+    ['Тестовые оплаты, заказов', format(data.tests)],
     ['Оплачено, ждёт вручения', format(data.waitingHandover)],
   ]));
   const formats = section('По формату');
@@ -233,7 +246,7 @@ function renderReport(data) {
   }
   const setup = section('Надо сделать вам');
   const todo = node('ul');
-  if (mode !== 'live') todo.append(node('li', 'Подключить магазин в Robokassa, включить СБП и «Робочеки СМЗ», затем проверить тестовый заказ и чек.'));
+  if (mode !== 'robokassa-live') todo.append(node('li', 'Проверить настройки Robokassa перед включением реальных платежей.'));
   if (data.config?.mail === 'disabled') todo.append(node('li', 'Подключить Yandex Cloud Postbox и проверить доставку письма покупателю и восстановление заказа.'));
   if (todo.children.length) {
     setup.append(todo);

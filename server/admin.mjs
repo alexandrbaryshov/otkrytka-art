@@ -42,12 +42,14 @@ admin.get('/report',async(req,res)=>{
   const since=new Date(Date.now()-days*86400000).toISOString();
   const counts=await query(`SELECT card->>'mode' AS mode,
     count(*) FILTER(WHERE created_at >= $1)::int AS drafts,
-    count(*) FILTER(WHERE paid_at >= $1)::int AS paid,
+    count(*) FILTER(WHERE paid_at >= $1 AND payment_mode='robokassa-live' AND amount>0)::int AS paid,
+    coalesce(sum(amount) FILTER(WHERE paid_at >= $1 AND payment_mode='robokassa-live' AND amount>0),0)::float8 AS gross,
+    count(*) FILTER(WHERE paid_at >= $1 AND payment_mode IN ('test','robokassa-test'))::int AS tests,
     count(*) FILTER(WHERE gift IS NOT NULL AND expires_at-interval '90 days'>=$1)::int AS published,
     count(*) FILTER(WHERE opened_at >= $1)::int AS opened,
-    count(*) FILTER(WHERE status='paid' AND gift IS NULL)::int AS waiting
+    count(*) FILTER(WHERE status='paid' AND payment_mode='robokassa-live' AND refunded_at IS NULL AND gift IS NULL)::int AS waiting
     FROM drafts GROUP BY card->>'mode'`,[since]);
-  const empty=()=>({drafts:0,paid:0,published:0,opened:0,waiting:0});
+  const empty=()=>({drafts:0,gross:0,tests:0,paid:0,published:0,opened:0,waiting:0});
   const formats={personal:empty(),team:empty()};
   for(const row of counts.rows) formats[row.mode]=row;
   const total={};
