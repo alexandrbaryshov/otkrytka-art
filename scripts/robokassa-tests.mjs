@@ -18,6 +18,15 @@ test('Robokassa validates the invoice, amount and signature before publishing on
   const server=app.listen(0,'127.0.0.1');
   await once(server,'listening');
   try {
+    const {checkoutPrice}=await import('../server/promos.mjs');
+    const price=(mode,code)=>checkoutPrice({query},{card:{mode}},'owner','test@example.test',code);
+    process.env.ROBOKASSA_TEST_PROMO='sample334';
+    assert.equal((await price('personal','SAMPLE334')).amount,99);
+    assert.equal((await price('team','SAMPLE334')).amount,399);
+    assert.equal((await price('personal','')).amount,9900);
+    await assert.rejects(price('personal','INVALID'),{status:400});
+    delete process.env.ROBOKASSA_TEST_PROMO;
+    await assert.rejects(price('personal','SAMPLE334'),{status:400});
     const {rows:[row]}=await query(`INSERT INTO drafts(id,owner,card,approved,status,email,amount,payment_mode) VALUES('sample','owner','{"mode":"personal"}','{}','pending','test@example.test',9900,'robokassa-test') RETURNING *`);
     const params=new URL(await transaction(tx=>paymentUrl(tx,row))).searchParams;
     const id=params.get('InvId');

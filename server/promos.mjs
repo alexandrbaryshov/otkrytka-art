@@ -1,4 +1,5 @@
 import { digest, fail, offers } from './domain.mjs';
+import { paymentMode } from './robokassa.mjs';
 
 const thanks = 'СПАСИБО';
 
@@ -44,6 +45,10 @@ export async function checkoutPrice(tx, row, owner, email, promo) {
   const full = offers[row.card.mode]*100;
   if (!promo) return {amount:full};
   if (promo !== thanks) {
+    if (['robokassa-live','robokassa-test'].includes(paymentMode) &&
+        promo === process.env.ROBOKASSA_TEST_PROMO?.trim().toUpperCase()) {
+      return {amount:Math.round(full / 100)};
+    }
     const redeemed = await tx.query('UPDATE card_ideas SET used=true,code=NULL WHERE code=$1 AND expires_at>now() RETURNING draft,percent',[promo]);
     if (!redeemed.rows.length) fail(400,'Промокод недействителен. Проверьте код и срок его действия.');
     return {amount:Math.round(full*(100-redeemed.rows[0].percent)/100)};
