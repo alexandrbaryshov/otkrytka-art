@@ -11,6 +11,7 @@ const email='owner@example.test';
 const emailKey=createHash('sha256').update(email).digest('hex');
 const env={...process.env,NODE_ENV:'test',HOST:'127.0.0.1',PORT:'0',DATA_DIR:directory,DATABASE_URL:'',PUBLIC_ORIGIN:'',STATIC_DIR:'public',PAYMENT_MODE:'test',ADMIN_EMAIL_SHA256:emailKey};
 const staffHash='suite:'+scryptSync(password,'suite',64).toString('hex');
+Object.assign(env,{PAYMENTS_PAUSED:'0',ROBOKASSA_LOGIN:'',ROBOKASSA_PASSWORD1:'',ROBOKASSA_PASSWORD2:'',ROBOKASSA_TEST_PROMO:'',SMTP_HOST:'',MAIL_FROM:''});
 Object.assign(env,{SUPPORT_LOGIN:'test-support',SUPPORT_PASSWORD_HASH:staffHash,PUBLISHER_LOGIN:'test-publisher',PUBLISHER_PASSWORD_HASH:staffHash});
 Object.assign(process.env,{DATA_DIR:directory,DATABASE_URL:'',NODE_ENV:'test',ADMIN_EMAIL_SHA256:emailKey});
 const {requestOwnerLink,setOwnerPassword}=await import('../server/owner-access.mjs');

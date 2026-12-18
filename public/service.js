@@ -582,10 +582,16 @@ function recover() {
     const verify=element('form','','service-form');
     const code=formField(verify,'Код из письма','code',{maxLength:6,autocomplete:'one-time-code'});
     code.inputMode='numeric';
+    const previous=element('details');
+    previous.append(element('summary','Покупали до появления проверки почты?'));
+    previous.append(element('p','На новом устройстве укажите номер старого заказа из раздела «Сведения о заказе» или последнюю часть адреса после /orders/. В браузере покупки достаточно кода.','service-help'));
+    const reference=formField(previous,'Номер старого заказа','orderId',{maxLength:32,required:false});
+    verify.append(previous);
     submit(verify,'Открыть мои открытки',async()=>{
-      const result=await api('/api/recover/verify',{email:address,code:code.value.trim()});
+      const result=await api('/api/recover/verify',{email:address,code:code.value.trim(),orderId:reference.value.trim()});
       if(result.count) location.replace('/my');
-      else messagePage('Активных заказов нет','На эту почту нет действующих оплаченных открыток.',action('Указать другую почту',recover));
+      else messagePage('Заказы не найдены','Проверьте адрес. Для старой покупки укажите номер заказа или откройте сайт в браузере покупки. Если вы выбрали оплату без восстановления по почте, обратитесь в поддержку.',
+        action('Повторить поиск',recover),makeLink('Написать в поддержку','mailto:alexandrbaryshov@yandex.ru'));
     });
     verify.append(action('Получить новый код',async()=>{
       await api('/api/recover',{email:address});
@@ -686,7 +692,7 @@ function supportProof(order) {
   const form = element('form', '', 'service-form');
   const problem = formField(form, 'Что случилось?', 'problem', {multiline:true,maxLength:1000});
   form.append(element('p','В письмо попадут номер заказа, сумма, оформление, имена и текст открытки. Не указывайте данные карты.','service-help'));
-  if (order.mailEnabled) {
+  if (order.mailEnabled && order.emailVerified) {
     submit(form,'Отправить в поддержку',async () => {
       await api('/api/support/orders/'+encodeURIComponent(order.id)+'/contact',{problem:problem.value});
       form.replaceWith(element('p','Обращение поставлено в очередь. Ответ придёт на почту, указанную при оформлении.'));
@@ -764,18 +770,24 @@ function renderOrder(order) {
     const send=action('Поделиться подарком',()=>confirmDelivery(order));
     edit.addEventListener('toggle',()=>{send.disabled=edit.open;});
     summary.append(edit,send);
-  } else if (order.paymentsDisabled && ['pending','cancelled'].includes(order.status)) {
-    summary.append(element('p','Приём оплаты откроется после активации магазина.'));
   } else if (order.status === 'cancelled' || order.status === 'pending') {
     const payment = action(order.status === 'cancelled' ? 'Повторить оплату' : 'Перейти к оплате', async () => {
       const response = await api(base + '/pay', {});
       if (!response.url) { await loadOrder(); return; }
       location.replace(response.url);
     });
-    summary.append(actions(payment, action('Проверить статус', async () => {
+    if (order.paymentsDisabled) summary.append(element('p','Приём новых платежей временно остановлен.'));
+    if (order.paymentReview) summary.append(element('p','Уточняем результат в Робокассе. Пожалуйста, дождитесь подтверждения.'));
+    const refresh=action('Проверить статус', async () => {
+      if(order.paymentMode==='robokassa-live') await api(base + '/check', {});
       const latest = await loadOrder();
       if (latest.status === 'pending') say('Подтверждение пока не получено.');
-    }, 'text-button')));
+    }, 'text-button');
+    summary.append(order.paymentsDisabled || order.paymentReview ? refresh : actions(payment,refresh));
+    if (order.paymentMode==='robokassa-live') {
+      summary.append(element('p','Если деньги списаны, не платите повторно. Проверьте статус или сообщите поддержке номер заказа. Данные карты и коды не нужны.','service-help'),
+        element('p','Номер заказа — '+order.id,'service-meta'), makeLink('Написать в поддержку','mailto:alexandrbaryshov@yandex.ru'));
+    }
   }
   if (team && order.inviteUrl && !published && !expired) {
     const invite = element('section', '', 'service-block');
@@ -806,7 +818,7 @@ function renderOrder(order) {
       if (!document.hidden) {
         try {
           const updated = await api(base);
-          if (updated.status !== 'pending') { renderOrder(updated); return; }
+          if (updated.status !== 'pending' || updated.paymentReview!==order.paymentReview || updated.paymentsDisabled!==order.paymentsDisabled) { renderOrder(updated); return; }
         } catch { /* The status and manual retry stay available. */ }
       }
       pollTimer = setTimeout(check, 6000);

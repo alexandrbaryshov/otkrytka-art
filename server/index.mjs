@@ -7,12 +7,13 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { rateLimit } from 'express-rate-limit';
-import { bank } from './robokassa.mjs';
+import { bank, paymentsPaused } from './robokassa.mjs';
+import { startReconciliation } from './reconciliation.mjs';
 import { api,paymentMode } from './cards.mjs';
 import { installAnalytics,analytics } from './analytics.mjs';
 import { query,closeDb } from './db.mjs';
 import { admin,getCookie,cookieOptions } from './admin.mjs';
-import { support,initSupport } from './support.mjs';
+import { support } from './support.mjs';
 import { installMonitoring } from './monitoring.mjs';
 import { holidays, offers, digest,token,read,authorize,fail } from './domain.mjs';
 import { birthdaySceneFor, fitsHoliday, holidayFilmFor, newYearSceneFor, templateFor, upcomingHolidays } from '../public/templates.js';
@@ -59,7 +60,7 @@ app.use('/api',(req,_res,next)=>{
   }
   next();
 },express.json({limit:'24kb'}));
-await initSupport();
+const salesMode=paymentsPaused?'disabled':paymentMode;
 let mailTimer;
 async function processMail() {
   try { await deliverNextMail(); }
@@ -69,6 +70,7 @@ async function processMail() {
 }
 if (mailEnabled) await processMail();
 await purgeExpiredCards();
+const stopReconciliation=startReconciliation();
 setInterval(() => purgeExpiredCards().catch(error => console.error('Retention cleanup failed', error.message)), 60000).unref();
 await installAnalytics(app);
 app.use('/api/metrics',analytics);
@@ -110,9 +112,9 @@ app.get(['/','/catalog','/catalog/:theme','/create/:id'],async(req,res)=>{
   const editions=JSON.stringify(entries.map(({id,version})=>[id,version]));
   html=html.replace('id="catalog-summary"', "id='catalog-summary' data-editions='" + editions + "'");
   html=html.replace(/(<span data-offer="(personal|team)">)[^<]+/g, (_match,tag,mode)=>tag+offers[mode]+' ₽');
-  html=renderGallery({ html, entries, holiday, example, query:params, isCatalog, isEditor:Boolean(req.params.id), paymentMode });
+  html=renderGallery({ html, entries, holiday, example, query:params, isCatalog, isEditor:Boolean(req.params.id), paymentMode:salesMode });
   if (!wizard && (req.path==='/' || isCatalog)) {
-    const publicHtml=renderSearchPage({ html, entries, example, isCatalog, holiday:slug ? holiday : requested, origin:publicOrigin(req), paymentMode });
+    const publicHtml=renderSearchPage({ html, entries, example, isCatalog, holiday:slug ? holiday : requested, origin:publicOrigin(req), paymentMode:salesMode });
     if (publicHtml) html=publicHtml;
     else res.set('X-Robots-Tag','noindex');
   }
@@ -165,6 +167,6 @@ const server=app.listen(port,host,()=>{
   const address=server.address();
   console.log('Открытка art · http://'+host+':'+(typeof address==='object'?address.port:port)+' · '+paymentMode);
 });
-function stop(){clearTimeout(mailTimer);server.close(async()=>{await stopMonitoring();await closeDb();process.exit(0);});}
+function stop(){stopReconciliation();clearTimeout(mailTimer);server.close(async()=>{await stopMonitoring();await closeDb();process.exit(0);});}
 process.once('SIGINT',stop);process.once('SIGTERM',stop);
 

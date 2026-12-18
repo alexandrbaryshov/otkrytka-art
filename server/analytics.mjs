@@ -29,25 +29,6 @@ function permittedTag(value, configured, defaults = []) {
 }
 
 export async function installAnalytics(app) {
-  const definitions = [
-    `CREATE TABLE IF NOT EXISTS metric_visits (
-      id text PRIMARY KEY, browser text NOT NULL, source text, campaign text,
-      started_at timestamptz NOT NULL DEFAULT now(), touched_at timestamptz NOT NULL DEFAULT now())`,
-    `CREATE TABLE IF NOT EXISTS metric_views (
-      visit text REFERENCES metric_visits(id), surface text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(visit,surface))`,
-    `CREATE TABLE IF NOT EXISTS metric_actions (
-      visit text REFERENCES metric_visits(id), kind text NOT NULL, subject text NOT NULL,
-      created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(visit,kind,subject))`,
-    `CREATE TABLE IF NOT EXISTS metric_previews (
-      day date NOT NULL, surface text NOT NULL, total bigint NOT NULL DEFAULT 1, PRIMARY KEY(day,surface))`,
-    'ALTER TABLE drafts ADD COLUMN IF NOT EXISTS entry_session text REFERENCES metric_visits(id)',
-    'CREATE INDEX IF NOT EXISTS metric_views_time ON metric_views(created_at)',
-    'CREATE INDEX IF NOT EXISTS metric_visits_browser_time ON metric_visits(browser,started_at)',
-    'CREATE INDEX IF NOT EXISTS metric_actions_time ON metric_actions(created_at)',
-    'CREATE INDEX IF NOT EXISTS drafts_entry_session ON drafts(entry_session)',
-  ];
-  for (const sql of definitions) await query(sql);
   app.use(async (req, res, next) => {
     const surface = identify(req.path);
     if (!surface || !['GET', 'HEAD'].includes(req.method) || skip(req)) return next();

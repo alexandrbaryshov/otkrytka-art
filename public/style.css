@@ -288,6 +288,8 @@ input::placeholder, textarea::placeholder { color: #74685f; }
 .payment-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .95rem .1rem; border-block: 1px solid var(--hairline); text-align: left; }
 .payment-summary strong { font: 800 1.65rem/1 var(--display); white-space: nowrap; }
 .payment-form .screen-note { margin-block: 1rem; }
+#without-email-label { display: flex; align-items: flex-start; gap: .65rem; margin-block: .85rem; font-size: .94rem; font-weight: 400; cursor: pointer; }
+#without-email-access { flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem; min-height: 0; margin: .12rem 0 0; accent-color: var(--clay); }
 .round-seal { display: grid; place-items: center; width: 4rem; height: 4rem; color: var(--clay); background: #f6e2d7; border: 1px solid #d9aa95; border-radius: 49% 51% 46% 54%; margin: 0 auto 1.1rem; }
 .round-seal svg { width: 2.05rem; height: 2.05rem; }
 .final-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .65rem; }

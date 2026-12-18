@@ -2,19 +2,6 @@ import { catalog, editionsFor, templateFor } from '../public/templates.js';
 import { query } from './db.mjs';
 import { fail } from './domain.mjs';
 
-await query(`CREATE TABLE IF NOT EXISTS catalog_listing (
-  theme text PRIMARY KEY, edition integer, revision integer NOT NULL DEFAULT 1)`);
-for (const theme of catalog) {
-  await query('INSERT INTO catalog_listing(theme,edition) VALUES ($1,$2) ON CONFLICT DO NOTHING', [theme.id, theme.version]);
-}
-// Upgrade default catalogue listings while keeping publisher selections.
-await query(`UPDATE catalog_listing SET edition=3, revision=revision+1
-  WHERE theme IN ('handmade', 'anime', 'soviet', 'hero', 'funny') AND edition=2 AND revision=1`);
-await query(`UPDATE catalog_listing SET edition=4, revision=revision+1
-  WHERE theme IN ('handmade', 'anime', 'hero', 'funny') AND edition=3 AND revision IN (1, 2)`);
-await query(`UPDATE catalog_listing SET edition=5, revision=revision+1
-  WHERE theme='handmade' AND edition=4 AND revision IN (1, 2, 3)`);
-
 export async function listings() {
   const { rows } = await query('SELECT * FROM catalog_listing');
   return catalog.map(({ id, label }) => {

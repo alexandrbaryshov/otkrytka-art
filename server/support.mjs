@@ -3,24 +3,13 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { query, transaction } from './db.mjs';
 import { digest, fail, field, cardLimits, readRow, withOwner, version, event } from './domain.mjs';
-import { initStaff, staffAuth } from './staff-auth.mjs';
-
-export async function initSupport() {
-  await initStaff();
-  await query(`CREATE TABLE IF NOT EXISTS support_proofs (
-    draft text REFERENCES drafts, purpose text NOT NULL, secret text NOT NULL, expires_at timestamptz NOT NULL,
-    PRIMARY KEY(draft,purpose))`);
-  await query(`CREATE TABLE IF NOT EXISTS support_audit (
-    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, draft text REFERENCES drafts,
-    action text NOT NULL, actor text NOT NULL, reason text NOT NULL, previous jsonb, updated jsonb,
-    created_at timestamptz NOT NULL DEFAULT now())`);
-  await query('CREATE INDEX IF NOT EXISTS support_audit_order ON support_audit(draft,id)');
-}
+import { staffAuth } from './staff-auth.mjs';
 
 export const support = express.Router();
 const auth = staffAuth('support');
 support.post('/orders/:id/contact', async (req,res) => res.json(await withOwner(req, async (tx,row) => {
-  if (row.status !== 'paid' || row.refunded_at) fail(403,'Заказ недоступен.');
+  if (row.status !== 'paid' || row.refunded_at || (row.expires_at && new Date(row.expires_at)<=new Date())) fail(403,'Заказ недоступен.');
+  if (!row.email_verified) fail(409,'Для этого заказа напишите в поддержку напрямую со своей почты.');
   const problem = field(req.body.problem,1000,true);
   if (!mailEnabled) fail(503,'Почта пока не подключена.');
   const recent = await tx.query("SELECT 1 FROM mail_queue WHERE draft=$1 AND purpose LIKE 'contact:%' AND created_at > now()-interval '5 minutes'",[row.id]);

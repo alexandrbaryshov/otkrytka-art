@@ -203,8 +203,7 @@ function showEditorStep(step, push = false) {
 
       find("payment-type").textContent = draft.mode === "team" ? "Открытка от коллектива" : "Личная открытка";
       updateCheckoutPrice();
-      find("checkout-info").textContent = (hasTestBilling() ? "Деньги не списываются. " : "Оплата через Робокассу. ") + "Ссылка появится после подтверждения отправки. Укажите свою почту для благодарности от получателя.";
-      find("pay-button").textContent = hasTestBilling() ? "Открыть тестовый банк" : "Перейти в банк";
+      showPaymentInstructions();
     }
   }
   showScreen(step);
@@ -335,9 +334,67 @@ form.addEventListener("submit", e => {
 });
 import { validBuyerEmail } from './buyer-email.js';
 const buyerEmail = find('buyer-email');
-buyerEmail.addEventListener('input', () => buyerEmail.setCustomValidity(''));
-find("checkout-form").addEventListener("submit", event => {
-  event.preventDefault();
+const buyerCode = find('buyer-code');
+const withoutEmail = find('without-email-access');
+const checkoutEmail = () => buyerEmail.value.trim().toLowerCase();
+let codeAddress = '';
+let sendFailed = false;
+
+function showPaymentInstructions() {
+  const required = config.buyerEmailCheck === 'required';
+  const unavailable = config.buyerEmailCheck === 'unavailable';
+  const requested = required && codeAddress !== '' && codeAddress === checkoutEmail();
+  withoutEmail.disabled = !requested && !unavailable;
+  withoutEmail.required = unavailable || (requested && sendFailed);
+  if (withoutEmail.disabled) withoutEmail.checked = false;
+  find('without-email-label').hidden = withoutEmail.disabled;
+  const enterCode = requested && !sendFailed && !withoutEmail.checked;
+  find('buyer-verification').hidden = !requested;
+  find('buyer-code-entry').hidden = !enterCode;
+  buyerCode.disabled = !enterCode;
+  if (!requested || sendFailed) buyerCode.value = '';
+  find('checkout-info').textContent = hasTestBilling() ? 'Деньги не списываются. Ссылка появится после подтверждения отправки.'
+    : unavailable || withoutEmail.checked ? 'Заказ останется в разделе «Мои открытки» в этом браузере. После вручения сохраните ссылку на подарок.'
+    : enterCode ? 'Подтвердите почту для восстановления заказа и ответов получателя.'
+    : 'Перед оплатой в Робокассе мы отправим код на вашу почту. Она понадобится для восстановления заказа и ответов получателя.';
+  find('pay-button').textContent = hasTestBilling() ? 'Открыть тестовый банк'
+    : withoutEmail.required || withoutEmail.checked ? 'Перейти в банк без кода'
+    : enterCode ? 'Подтвердить и перейти в банк' : 'Получить код на почту';
+}
+
+withoutEmail.addEventListener('change', showPaymentInstructions);
+buyerEmail.addEventListener('input', () => {
+  buyerEmail.setCustomValidity('');
+  withoutEmail.checked = false;
+  if (codeAddress && codeAddress !== checkoutEmail()) {
+    codeAddress = '';
+    showPaymentInstructions();
+  }
+});
+
+async function requestBuyerCode(email) {
+  let result;
+  try {
+    result = await api(draftPath(draft.id) + '/email-code', {method:'POST', data:{email}});
+  } catch (error) {
+    if (error.status !== 503) throw error;
+  }
+  if (email !== checkoutEmail()) return;
+  codeAddress = email;
+  sendFailed = !result;
+  withoutEmail.checked = false;
+  if (result?.sent) buyerCode.value = '';
+  find('feedback').hidden = true;
+  find('buyer-code-note').textContent = sendFailed
+    ? 'Не удалось отправить код. Проверьте адрес и повторите отправку или продолжите без кода.'
+    : result.sent
+    ? 'Письмо отправлено. Введите 6 цифр в течение 15 минут. Новый код можно запросить через минуту.'
+    : 'Код уже отправлен. Проверьте почту или запросите новый код через минуту.';
+  showPaymentInstructions();
+  if (body.dataset.step === 'payment') (sendFailed ? find('resend-code') : buyerCode).focus();
+}
+
+function checkout(button, resend = false) {
   if (!validBuyerEmail(buyerEmail.value)) {
     buyerEmail.setCustomValidity('Проверьте адрес. Допустимые окончания — .com, .ru, .рф и .mail.');
     buyerEmail.reportValidity();
@@ -346,7 +403,17 @@ find("checkout-form").addEventListener("submit", event => {
   if (config.payments === "disabled") return;
   run(async () => {
     try {
-      const result = await api(draftPath(draft.id) + "/order", {method:"POST", data:{version:reviewedVersion, promo:find("idea-promo").value.trim(), email:find("buyer-email").value.trim()}});
+      const email = checkoutEmail();
+      if (config.buyerEmailCheck === 'required' && (resend || codeAddress !== email)) {
+        await requestBuyerCode(email);
+        return;
+      }
+      const result = await api(draftPath(draft.id) + "/order", {method:"POST", data:{
+        version:reviewedVersion, promo:find("idea-promo").value.trim(), email,
+        emailCode:buyerCode.disabled ? undefined : buyerCode.value,
+        withoutEmailAccess:!withoutEmail.disabled && withoutEmail.checked,
+      }});
+      buyerCode.value = '';
       remember("otdushi:last-draft", draft.id);
       // The order now owns the draft. Don't leave a resubmittable checkout behind the bank.
       history.replaceState(null, "", result.orderUrl + "?view=details");
@@ -354,13 +421,19 @@ find("checkout-form").addEventListener("submit", event => {
     } catch (error) {
       if (error.status === 409) {
         draft = await api(draftPath(draft.id));
+        config.buyerEmailCheck = draft.buyerEmailCheck;
         if (draft.orderUrl) return location.replace(draft.orderUrl);
         fillEditor();
         showEditorStep("preview", true);
       }
       throw error;
     }
-  }, event.submitter);
+  }, button);
+}
+find('resend-code').addEventListener('click', event => checkout(event.currentTarget, true));
+find("checkout-form").addEventListener("submit", event => {
+  event.preventDefault();
+  checkout(event.submitter);
 });
 addEventListener("pageshow", event => {
   navigating = false;
@@ -385,6 +458,7 @@ async function boot() {
   if (draftId) {
     const [data,player] = await Promise.all([api(draftPath(draftId)),import('./player.js')]);
     draft = data;
+    config.buyerEmailCheck = data.buyerEmailCheck;
     recipientOffer = data.offer;
     if (recipientOffer) find('idea-promo').value = recipientOffer.code;
     renderCard = player.renderCard;

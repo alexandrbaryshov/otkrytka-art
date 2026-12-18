@@ -41,7 +41,9 @@ export async function deliverNextMail() {
   await transaction(async tx => {
     const {rows:[mail]} = await tx.query(`SELECT m.* FROM mail_queue m JOIN drafts d ON d.id=m.draft
       WHERE m.subject IS NOT NULL AND m.sent_at IS NULL AND m.retry_at<=now()
-      AND d.refunded_at IS NULL AND d.expires_at>now()
+      AND d.refunded_at IS NULL AND d.status='paid'
+      AND (d.expires_at>now() OR (m.purpose LIKE 'contact:%' AND d.expires_at IS NULL))
+      AND (m.purpose NOT LIKE 'thanks-%' OR d.email_verified IS TRUE)
       ORDER BY m.retry_at,m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED`);
     if (!mail) return;
     try {
@@ -59,4 +61,10 @@ export async function sendRecoveryCode(address, code) {
   await transport.sendMail({from:process.env.MAIL_FROM,to:{name:'',address},
     subject:'Вход в «Мои открытки»',
     text:'Ваш одноразовый код — '+code+'. Введите его в течение 15 минут в браузере, где запросили код. Никому его не сообщайте. Если вы не запрашивали код, проигнорируйте письмо.'});
+}
+
+export async function sendBuyerCode(address, code) {
+  await transport.sendMail({from:process.env.MAIL_FROM,to:{name:'',address},
+    subject:'Подтверждение почты · Открытка art',
+    text:'Код подтверждения почты перед оплатой — '+code+'. Он действует 15 минут в браузере покупки. Не сообщайте его никому. Если вы не оформляли открытку, проигнорируйте это сообщение.'});
 }

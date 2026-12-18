@@ -1,4 +1,5 @@
 const secret=location.hash.slice(1);
+if(secret) history.replaceState(null,'',location.pathname);
 const id=encodeURIComponent(location.pathname.split('/').at(-1));
 const button=document.querySelector('#restore');
 const info=document.querySelector('#info');

@@ -53,6 +53,19 @@ test('Restart preserves the card and its management link grants access to one dr
     const library = await (await fetch(restoredUrl+'/api/library',{headers})).json();
     assert.equal(library.length,1);
     assert.equal((await fetch(restoredUrl+'/api/drafts/'+another.id,{headers})).status,404);
+    const restore=secret=>request(restoredUrl+route+'/restore','POST',{secret});
+    assert.equal((await restore(new URL(link.url,url).hash.slice(1))).status,404);
+    const spare=await (await request(restoredUrl+route+'/management-link','POST',{},author)).json();
+    const saved=await (await request(restoredUrl+route,'PATCH',{version:restored.version,signature:'Test',message:'Happy birthday'},headers.Cookie)).json();
+    const checkout=await request(restoredUrl+route+'/order','POST',{version:saved.version,email:'qa@example.test'},headers.Cookie);
+    assert.equal(checkout.status,200);
+    const order=restoredUrl+'/api'+(await checkout.json()).orderUrl;
+    assert.equal((await fetch(order,{headers})).status,200);
+    assert.equal((await fetch(order,{headers:{Cookie:author}})).status,404);
+    assert.equal((await request(order+'/test-payment','POST',{result:'success'},headers.Cookie)).status,200);
+    assert.equal((await restore(new URL(spare.url,url).hash.slice(1))).status,404);
+    assert.equal((await fetch(order,{headers:{Cookie:author}})).status,404);
+    assert.equal((await (await fetch(order,{headers})).json()).status,'paid');
   } finally {
     await stop();
     await rm(folder,{recursive:true,force:true,maxRetries:4,retryDelay:150});

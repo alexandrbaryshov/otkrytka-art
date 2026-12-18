@@ -134,8 +134,20 @@
           <label for="idea-promo">Промокод на скидку (если есть)</label>
           <input id="idea-promo" maxlength="32" spellcheck="false" aria-describedby="promo-note">
           <p id="promo-note" class="screen-note" aria-live="polite" hidden></p>
-          <label for="buyer-email">Ваша почта для ответа получателя</label>
+          <label for="buyer-email">Ваша электронная почта</label>
           <input type="text" inputmode="email" id="buyer-email" required autocomplete="email" maxlength="254" placeholder="name@example.ru">
+          <div id="buyer-verification" hidden>
+            <p class="screen-note" id="buyer-code-note" role="status"></p>
+            <div id="buyer-code-entry">
+              <label for="buyer-code">Код из письма</label>
+              <input id="buyer-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-describedby="buyer-code-note" required disabled>
+            </div>
+            <button class="text-button" id="resend-code" type="button">Отправить код ещё раз</button>
+          </div>
+          <label id="without-email-label" hidden>
+            <input type="checkbox" id="without-email-access" autocomplete="off" disabled>
+            <span>Продолжить без кода. Я понимаю, что восстановить заказ и получить уведомления по почте не получится.</span>
+          </label>
           <p class="screen-note">Оплачивая заказ, вы принимаете <a href="/oferta.html" target="_blank" rel="noopener">условия публичной оферты</a>.</p><button class="primary" id="pay-button" type="submit">Перейти к оплате</button>
         </form>
       </section>

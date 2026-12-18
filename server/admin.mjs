@@ -55,7 +55,7 @@ admin.get('/report',async(req,res)=>{
   const total={};
   for(const key of Object.keys(empty())) total[key]=formats.personal[key]+formats.team[key];
   const events=(await query('SELECT kind,count(*)::int AS count FROM events WHERE created_at >= $1 GROUP BY kind ORDER BY count(*) DESC',[since])).rows;
-  const extras=(await query('SELECT (SELECT count(*)::int FROM replies WHERE created_at >= $1) AS replies,(SELECT count(*)::int FROM mail_queue WHERE sent_at IS NULL) AS pending',[since])).rows[0];
+  const extras=(await query('SELECT (SELECT count(*)::int FROM replies WHERE created_at >= $1) AS replies,(SELECT count(*)::int FROM mail_queue WHERE sent_at IS NULL AND subject IS NOT NULL) AS pending',[since])).rows[0];
   res.json({...total,...formats,days,wishes:events.find(e=>e.kind==='wish')?.count||0,replies:extras.replies,pendingDelivery:extras.pending,
     events,activity:await activityReport(since),monitor:await monitorReport(since),waitingHandover:total.waiting,updatedAt:new Date(),config:{payments:paymentMode,mail:mailEnabled?'smtp':'disabled'}});
 });

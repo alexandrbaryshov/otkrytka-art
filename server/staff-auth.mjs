@@ -6,8 +6,6 @@ import { digest, fail, token } from './domain.mjs';
 
 const derive = promisify(scrypt);
 const roles = new Set(['publisher', 'support']);
-export const initStaff = () => query(`CREATE TABLE IF NOT EXISTS staff_sessions (
-  id text PRIMARY KEY, role text NOT NULL, login text NOT NULL, expires_at timestamptz NOT NULL)`);
 
 export function staffAuth(role) {
   if (!roles.has(role)) throw Error('Unknown staff role');

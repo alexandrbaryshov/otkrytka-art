@@ -53,10 +53,6 @@ function flush() {
 }
 
 export async function installMonitoring(app) {
-  await query(`CREATE TABLE IF NOT EXISTS metric_minutes(
-    minute timestamptz NOT NULL, instance text NOT NULL, http integer NOT NULL, errors integer NOT NULL, gifts integer NOT NULL,
-    visits integer NOT NULL, latency integer[] NOT NULL, gift_latency integer[] NOT NULL, rss_mib integer, cpu_cores real,
-    free_mib bigint, PRIMARY KEY(minute,instance))`);
   let housekeepingDay;
   const timer = setInterval(async () => {
     try {

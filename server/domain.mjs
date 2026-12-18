@@ -42,7 +42,7 @@ export async function orderView(row,db) {
   return {id:row.id,mode:row.card.mode,status:row.status,amount:row.amount/100,version:row.version,
     card:(row.refunded_at || (row.gift && !active(row)))?null:viewCard(row,card),giftUrl:active(row)?'/gift/'+row.gift:null,inviteUrl:row.invite && !row.refunded_at?'/join/'+row.invite:null,
     refunded:Boolean(row.refunded_at),opened:Boolean(row.opened_at),expiresAt:row.expires_at,thanks:active(row)?answers.map(({token,...reply})=>({...reply,url:'/thanks/'+token})):[],
-    editorUrl:'/create/'+row.id,expired:Boolean(row.gift && !active(row)), test:true};
+    editorUrl:'/create/'+row.id,expired:Boolean(row.gift && !active(row)), test:row.payment_mode!=='robokassa-live'};
 }
 export function version(row,n) { if(row.version!==n) fail(409,'Появилась новая редакция. Обновите страницу и проверьте её перед продолжением.'); }
 export function choose(value,items) { if(!Object.hasOwn(items,value)) fail(400,'Такого варианта нет в каталоге.');return value; }

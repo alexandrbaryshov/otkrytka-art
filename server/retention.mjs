@@ -5,11 +5,13 @@ import { dataDir, transaction } from './db.mjs';
 export async function purgeExpiredCards() {
   await transaction(async tx => {
     await tx.query('DELETE FROM recovery_codes WHERE expires_at<=now()');
+    await tx.query('DELETE FROM buyer_codes WHERE expires_at<=now()');
+    await tx.query('UPDATE drafts SET manager=NULL, manager_expires_at=NULL WHERE manager IS NOT NULL AND (status IS NOT NULL OR manager_expires_at<=now())');
     await tx.query('UPDATE card_ideas SET code=NULL WHERE code IS NOT NULL AND expires_at<=now()');
     await tx.query(`DELETE FROM gift_promos WHERE source_id IN
       (SELECT id FROM drafts WHERE expires_at<=now() OR refunded_at IS NOT NULL)`);
     const stale = await tx.query(`SELECT id, paid_at FROM drafts WHERE
-      (paid_at IS NULL AND last_activity <= now() - interval '30 days')
+      (paid_at IS NULL AND payment_mode<>'robokassa-live' AND last_activity <= now() - interval '30 days')
       OR (expires_at <= now() AND publication IS NOT NULL) FOR UPDATE`);
     for (const row of stale.rows) {
       for (const table of ['replies', 'mail_queue', 'support_proofs', 'managers']) {

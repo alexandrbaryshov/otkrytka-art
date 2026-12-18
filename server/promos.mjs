@@ -41,11 +41,11 @@ function unavailable() {
   fail(400,'«Спасибо» действует только для получателя на первую открытку. Проверьте почту и браузер или уберите промокод.');
 }
 
-export async function checkoutPrice(tx, row, owner, email, promo) {
+export async function checkoutPrice(tx, row, owner, email, promo, emailVerified=false) {
   const full = offers[row.card.mode]*100;
   if (!promo) return {amount:full};
   if (promo !== thanks) {
-    if (['robokassa-live','robokassa-test'].includes(paymentMode) &&
+    if (['robokassa-test','robokassa-live'].includes(paymentMode) &&
         promo === process.env.ROBOKASSA_TEST_PROMO?.trim().toUpperCase()) {
       return {amount:Math.round(full / 100)};
     }
@@ -55,7 +55,7 @@ export async function checkoutPrice(tx, row, owner, email, promo) {
   }
   if (row.owner !== owner) unavailable();
   const grant = await findGrant(tx,owner);
-  if (!grant || (grant.delivery_email && grant.delivery_email !== email)) unavailable();
+  if (!grant || (grant.delivery_email && (!emailVerified || grant.delivery_email !== email))) unavailable();
   const previous = await tx.query('SELECT 1 FROM drafts WHERE buyer_hash=$1 AND paid_at IS NOT NULL LIMIT 1',[digest(email)]);
   if (previous.rows.length) unavailable();
   const claimed = await tx.query(`UPDATE gift_promos SET order_id=$1 WHERE source_id=$2

@@ -139,4 +139,27 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   await restored('/recover/verify',{email,code:sent.at(-1).text.match(/[0-9]{6}/)[0]},400);
   assert.match(idea.code,/^[A-F0-9]{16}$/);
   assert.equal((await third(pending.route)).offer,null);
+  // A paid order must be able to ask for help even if handover is blocked.
+  const help=await order(buyer,await draft(buyer),'help@example.com','');
+  await buyer(help.orderUrl+'/test-payment',{result:'success'});
+  const helpId=help.orderUrl.split('/').at(-1);
+  await buyer('/support/orders/'+helpId+'/contact',{problem:'Не получается вручить'});
+  for(let i=0;i<10;i++) await deliverNextMail();
+  assert.equal(sent.filter(m=>m.subject==='Помощь с заказом '+helpId).length,1);
+  assert.equal((await buyer(help.orderUrl)).giftUrl,null);
+  // Existing devices keep access. A mailbox alone cannot claim legacy or unverified orders.
+  await query('UPDATE drafts SET email_verified=NULL WHERE id=$1',[helpId]);
+  const recoverHelp=async (orderId)=>{
+    const email='help@example.com';
+    await third('/recover',{email});
+    const code=sent.at(-1).text.match(/[0-9]{6}/)[0];
+    return (await third('/recover/verify',{email,code,orderId})).count;
+  };
+  assert.equal(await recoverHelp(),0);
+  await third(help.orderUrl,undefined,404);
+  assert.equal((await buyer(help.orderUrl)).status,'paid');
+  assert.equal(await recoverHelp(helpId),1);
+  assert.equal((await third(help.orderUrl)).emailVerified,true);
+  await query('UPDATE drafts SET email_verified=false WHERE id=$1',[helpId]);
+  assert.equal(await recoverHelp(helpId),0);
 });
