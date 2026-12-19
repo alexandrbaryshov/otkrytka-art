@@ -117,7 +117,7 @@ export async function checkMobileJourney(browser, base) {
       await page.waitForURL('**/test-bank/*');
       await page.getByRole('button', {name: 'Подтвердить тестовый заказ'}).tap();
       await page.waitForURL('**/orders/*');
-      await expect(page.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
+      await expect(page.getByRole('heading', {name: 'Открытка готова'})).toBeVisible();
       const orderUrl=page.url();
       const button=name=>page.getByRole('button',{name,exact:true});
       await page.goBack();
@@ -136,18 +136,21 @@ export async function checkMobileJourney(browser, base) {
       await expect(page.locator('dialog[open]')).toHaveCount(0);
       await expect(page).toHaveURL(orderUrl);
       await page.goForward();
-      await button('Подтвердить отправку').tap();
-      await expect(button('Скопировать сообщение')).toBeVisible();
-      await page.goBack();
+      await button('Создать ссылку').tap();
+      await expect(page.getByRole('heading',{name:'Ссылка готова',level:1})).toBeVisible();
       await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page).toHaveURL(orderUrl);
       await expect(button('Скопировать ссылку')).toBeVisible();
       await page.goBack();
       await expect(page.getByRole('heading',{name:'Сведения о заказе'})).toBeVisible();
       await page.getByRole('link',{name:'Вернуться к заказу'}).tap();
       await expect(button('Скопировать ссылку')).toBeVisible();
-      await expect(page.getByText('Исправить имя, подпись или пожелание')).toHaveCount(0);
+      await expect(page.locator('.order-edit')).toHaveCount(0);
+      await page.locator('.order-extra summary').tap();
+      await expect(button('Скопировать сообщение')).toBeVisible();
       await button('Сведения о заказе').tap();
       await expect(page.locator('.order-details')).toContainText('Номер заказа');
+      await expect(page.getByText('Помощь с заказом')).toBeVisible();
       await button('Вернуться к заказу').tap();
       await expect(button('Скопировать ссылку')).toBeVisible();
     } else {

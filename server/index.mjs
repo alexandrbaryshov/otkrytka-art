@@ -125,9 +125,14 @@ app.get('/gift/:id',async(req,res)=>{
   if(row.refunded_at || new Date(row.expires_at)<=new Date()) return res.status(410).sendFile(page('expired.html'));
   const card=row.publication;
   const template=templateFor(card?.theme,card?.templateVersion);
-  if (template && (birthdaySceneFor(template, card.holiday) || holidayFilmFor(template, card.holiday) || newYearSceneFor(template, card.holiday))) {
+  const scene=holidayFilmFor(template,card.holiday) || birthdaySceneFor(template,card.holiday) || newYearSceneFor(template,card.holiday);
+  if (scene) {
     const html=await readFile(page('service.html'),'utf8');
-    return res.type('html').send(html.replace('id="service"',`id="service" data-gift-theme="${template.id}" data-gift-edition="${template.version}" data-gift-holiday="${card.holiday}"`));
+    // Only the catalogue artwork belongs in the initial document. Personal data waits for /open.
+    const cover=scene.coverImage || '/assets/shared/envelope.webp';
+    const poster=`<div class="gift-stage"><img class="gift-cover" fetchpriority="high" src="${cover}" alt="Для вас открытка"></div>`;
+    return res.type('html').send(html.replace('<!--gift-cover-->',()=>poster)
+      .replace('id="service"',`id="service" data-gift-theme="${template.id}" data-gift-edition="${template.version}" data-gift-holiday="${card.holiday}"`));
   }
   res.sendFile(page('service.html'));
 });

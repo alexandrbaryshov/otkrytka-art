@@ -1,6 +1,7 @@
 import { checkMobileLoading } from './mobile-loading.mjs';
 import { openColdGift, checkGiftPlayback } from './gift-loading.mjs';
 import { checkMobileJourney } from './journey-check.mjs';
+import { checkDelivery } from './delivery-check.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -192,27 +193,32 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await guest.goto(invite);
       await expect(guest.getByRole('heading', {name: 'Сбор завершён'})).toBeVisible();
     }
-    await expect(author.getByRole('heading', {name: 'Открытка готова к вручению'})).toBeVisible();
+    await expect(author.getByRole('heading', {name: team ? 'Ссылка готова' : 'Открытка готова'})).toBeVisible();
     await inspect(author, 'order');
+    const nativeShare=await author.evaluate(()=>!!navigator.share);
+    const sendOptions=[...(nativeShare?['Поделиться']:[]),'Скопировать ссылку'];
+    const confirmation=author.locator('dialog[open]');
     if(!team) {
       await author.getByRole('button',{name:'Поделиться подарком'}).click();
-      await author.getByRole('button',{name:'Вернуться к проверке'}).click();
-      await expect(author.getByText('Исправить имя, подпись или пожелание')).toBeVisible();
+      await confirmation.getByRole('button',{name:'Назад'}).click();
+      await expect(author.getByText('Исправить текст')).toBeVisible();
       await author.getByRole('button',{name:'Поделиться подарком'}).click();
-      await author.getByRole('button',{name:'Подтвердить отправку'}).click();
-      await expect(author.getByText('Исправить имя, подпись или пожелание')).toHaveCount(0);
-    } else await author.getByRole('button',{name:'Отправить открытку'}).click();
+      await author.getByRole('button',{name:'Создать ссылку'}).click();
+      await expect(author.getByRole('heading',{name:'Ссылка готова',level:1})).toBeVisible();
+    }
+    await expect(confirmation).toHaveCount(0);
+    await expect(author.locator('.delivery-actions textarea')).toHaveCount(0);
     await expect(author.locator('.delivery-film')).toHaveCount(0);
-    const sharing=author.locator('dialog[open]');
-    await expect(sharing.getByRole('button',{name:'Отправить по почте'})).toHaveCount(0);
-    const message=await sharing.locator('textarea').inputValue();
-    const nativeShare=await author.evaluate(()=>!!navigator.share);
-    await expect(sharing.getByRole('button')).toHaveText([...(nativeShare?['Поделиться']:[]),'Скопировать сообщение','Вернуться к заказу']);
+    await expect(author.locator('.order-edit')).toHaveCount(0);
+    await expect(author.getByRole('button',{name:'Отправить по почте'})).toHaveCount(0);
+    await expect(author.locator('.service-controls > section > .service-actions button')).toHaveText(sendOptions);
+    await expect(author.locator('.delivery-actions').getByRole('link',{name:'На главную',exact:true})).toHaveAttribute('href','/');
+    await expect(author.getByRole('button',{name:'Создать похожую'})).toBeHidden();
+    await author.locator('.order-extra summary').click();
     const gift = await copiedUrl(author, author.getByRole('button', {name: 'Скопировать сообщение'}), 'gift');
+    const message='Привет, Варя! У меня для тебя сюрприз!\n'+gift;
     await expect.poll(async()=>(await author.evaluate(()=>navigator.clipboard.readText())).replaceAll('\r\n','\n')).toBe(message);
-    await expect(sharing.getByRole('status')).toHaveText('Сообщение скопировано!');
-    await sharing.getByRole('button',{name:'Вернуться к заказу'}).click();
-    await expect(author.getByText('Помогите нам стать лучше')).toBeVisible();
+    await expect(author.locator('#notice')).toHaveText('Скопировано');
     await expect(author.locator('.feedback-actions button svg[aria-hidden=true] path')).toHaveCount(2);
     await author.getByRole('button',{name:'Скопировать ссылку',exact:true}).click();
     await expect.poll(()=>author.evaluate(()=>navigator.clipboard.readText())).toBe(message.split('\n').at(-1));
@@ -226,13 +232,14 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await author.getByLabel('Ваш отзыв об открытке').fill('Получателю понравилось!');
     await author.getByRole('button',{name:'Отправить отзыв'}).click();
     await expect(author.getByText('Спасибо за отзыв! Благодаря Вам мы становимся лучше')).toBeVisible();
-    await author.getByRole('button',{name:'Предложить идею и получить скидку 15%'}).click();
+    await author.getByRole('button',{name:'Предложить идею · скидка 15%'}).click();
     await author.getByLabel('Ваша идея открытки').fill('Весенние цветы');
     await author.getByRole('button',{name:'Отправить идею'}).click();
     await expect(author.getByText(/Спасибо за Вашу идею!.*15%/)).toBeVisible();
     if(!team && !mbps) {
       const clone=await author.context().newPage();
       await clone.goto(author.url());
+      await clone.locator('.order-extra summary').click();
       await clone.getByRole('button',{name:'Создать похожую'}).click();
       await clone.waitForURL('**/create/*');
       await expect(clone.locator('#recipient-name')).toHaveValue('Варя');
@@ -310,25 +317,31 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     }
     await inspect(guest, 'gift');
     await expect(guest.getByRole('link', {name: /PDF/})).toHaveCount(0);
-    const replyButton = guest.getByRole('button', {name: 'Поблагодарить'});
+    const replyButton = guest.getByRole('button', {name: 'Сказать спасибо'});
     await expect(replyButton).toBeHidden();
     await expect(replyButton).toBeVisible({timeout:6000});
-    await expect(guest.getByRole('button')).toHaveCount(2);
-    await expect(guest.getByRole('button',{name:/Воспроизвести заново/})).toBeInViewport({ratio:1});
+    await expect(guest.getByRole('button')).toHaveCount(3);
+    await expect(guest.getByRole('button',{name:/Ещё раз/})).toBeInViewport({ratio:1});
+    await expect(guest.getByRole('button',{name:/Создать свою открытку.*−15%/})).toBeInViewport({ratio:1});
+    await expect(guest.getByRole('link',{name:'На главную'})).toHaveAttribute('href','/');
     await guest.mouse.click(15,100);
     await expect(replyButton).toBeHidden();
     await guest.mouse.click(15,100);
     await replyButton.click();
-    await guest.getByLabel(/Своя фраза/).fill('Я улыбаюсь весь день!');
+    await guest.getByLabel('Добавить свои слова').fill('Я улыбаюсь весь день!');
+    await guest.goBack();
+    await replyButton.click();
+    await expect(guest.getByLabel('Добавить свои слова')).toHaveValue('Я улыбаюсь весь день!');
     const sendThanks = guest.getByRole('button', {name: 'Отправить спасибо'});
     const sendBox = await sendThanks.boundingBox();
     const formBox = await guest.locator('.gift-response form').boundingBox();
     assert.ok(Math.abs(sendBox.x + sendBox.width/2 - formBox.x - formBox.width/2) < 1, 'Thank-you button centered');
     await sendThanks.click();
-    await expect(guest.getByRole('heading', {name: 'Ваша благодарность отправлена'})).toBeVisible();
-    await expect(guest.getByText('Промокод «Спасибо»')).toBeVisible();
+    await expect(guest.getByRole('heading', {name: 'Спасибо отправлено'})).toBeVisible();
+    const nextCard=guest.getByRole('link',{name:/Создать свою открытку.*−15%/});
+    await expect(nextCard).toHaveAttribute('href','/?mode=personal&view=holiday');
     if (!team && viewport.width > 768) {
-      await guest.getByRole('link',{name:'Выбрать открытку'}).click();
+      await nextCard.click();
       await guest.locator('#holiday-new-year').click();
       await guest.locator('[data-action="holiday-next"]').click();
       await guest.locator('#theme-next').click();
@@ -507,8 +520,13 @@ async function checkFeaturedDrafts() {
 }
 
 try {
-  for (const mbps of [1.6, 16]) await check({width:390, height:844}, 'personal', 'funny', mbps);
-  if (!process.argv.includes('--gift-only')) {
+  const deliveryOnly = process.argv.includes('--delivery-only');
+  const giftOnly = process.argv.includes('--gift-only');
+  if (!giftOnly && config.payments === 'test') await checkDelivery(browser,base);
+  if (!deliveryOnly) {
+    for (const mbps of [1.6, 16]) await check({width:390, height:844}, 'personal', 'funny', mbps);
+  }
+  if (!deliveryOnly && !giftOnly) {
     await checkMobileLoading(browser, base);
     await checkMobileJourney(browser, base);
     await checkFeaturedDrafts();

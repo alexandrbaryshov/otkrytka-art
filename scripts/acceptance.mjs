@@ -135,8 +135,11 @@ test('A personal publication is private until consciously opened and thank-you i
   assert.equal(envelope.status, 200);
   assert.ok(envelope.headers.get('cache-control')?.includes('no-store'));
   const source = await envelope.text();
+  assert.match(source, /<img class="gift-cover" fetchpriority="high" src="\/assets\/cards\/birthday\/paper-cake\/cover\.webp"/);
+  assert.doesNotMatch(source, /<(?:audio|video)\b|\.(?:mp4|mp3|m4a)\b/);
   assert.ok(!source.includes(updated.name));
   assert.ok(!source.includes(updated.message));
+  assert.ok(!source.includes(updated.signature));
 
   const gift = await success(await guest(api(paid.giftUrl) + '/open', 'POST', {}));
   assert.equal(gift.card.message, corrected);

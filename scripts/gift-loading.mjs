@@ -17,6 +17,9 @@ export async function openColdGift(page, url, mbps) {
   await expect(page.locator('.gift-open')).toBeVisible();
   await page.locator('.gift-cover').evaluate(image => image.decode());
   await expect(page.locator('.gift-cover')).toBeVisible();
+  const coverRequests = await page.locator('.gift-cover').evaluate(image =>
+    performance.getEntriesByName(image.currentSrc, 'resource').length);
+  assert.equal(coverRequests, 1, 'Reuse the initial cover when the player loads');
   await expect(page.locator('#gift-card')).toBeEmpty();
   await page.evaluate(() => {
     const stage = document.querySelector('.gift-stage');

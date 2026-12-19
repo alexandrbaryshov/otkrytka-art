@@ -8,6 +8,7 @@
     "dev": "node --watch --env-file-if-exists=.env server/index.mjs",
     "test:browser": "node scripts/test.mjs --browser",
     "test:gift": "node scripts/test.mjs --browser --gift-only",
+    "test:delivery": "node scripts/test.mjs --browser --delivery-only",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "build": "node scripts/build.mjs",

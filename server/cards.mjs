@@ -213,9 +213,13 @@ api.post('/orders/:id/edit',async(req,res)=>res.json(await withOwner(req,async(t
 api.post('/gift/:id/open',async(req,res)=>res.json(await transaction(async tx=>{
   const row=await readRow(tx,'gift',req.params.id,true);requireActive(row);
   if(!row.opened_at) await tx.query('UPDATE drafts SET last_activity=now(),opened_at=now() WHERE id=$1',[row.id]);
-  await rememberRecipient(tx,row,req.owner);
+  const offerPercent=await rememberRecipient(tx,row,req.owner);
   await event(tx,'open',row.id);
-  return {card:viewCard(row,row.publication,'gift'),expiresAt:row.expires_at};
+  return {card:viewCard(row,row.publication,'gift'),expiresAt:row.expires_at,offerPercent};
+})));
+api.post('/gift/:id/create',async(req,res)=>res.json(await transaction(async tx=>{
+  const row=await readRow(tx,'gift',req.params.id,true);requireActive(row);
+  return {offer:await issueThanks(tx,row,req.owner)};
 })));
 api.post('/gift/:id/thanks',async(req,res)=>res.json(await transaction(async tx=>{
   const row=await readRow(tx,'gift',req.params.id,true);requireActive(row);

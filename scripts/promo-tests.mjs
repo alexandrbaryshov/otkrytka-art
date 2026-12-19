@@ -58,8 +58,10 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   const first=await draft(guest);
   const address='recipient@example.test';
   await order(guest,first,address,'Спасибо',400);
-  await buyer(gift+'/open',{});
-  await guest(gift+'/open',{});
+  assert.equal((await buyer(gift+'/open',{})).offerPercent,null);
+  assert.equal((await buyer(gift+'/create',{})).offer,null);
+  assert.equal((await guest(gift+'/open',{})).offerPercent,15);
+  assert.equal((await guest(first.route)).offer,null);
   await order(guest,first,address,'Спасибо',400);
   const reply=await guest(gift+'/thanks',payload);
   assert.equal(reply.offer.percent,15);
@@ -73,7 +75,8 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   assert.ok(!sent[0].text.includes(payload.message));
   assert.deepEqual(await other(reply.url),{template:'warm',message:payload.message});
   assert.equal((await buyer('/orders/'+source.id)).thanks.length,1);
-  await other(gift+'/open',{});
+  assert.equal((await other(gift+'/open',{})).offerPercent,null);
+  assert.equal((await other(gift+'/create',{})).offer,null);
   assert.equal((await other(gift+'/thanks',{...payload,key:'forwarded'})).offer,null);
   assert.equal((await buyer(gift+'/thanks',{...payload,key:'author'})).offer,null);
   await order(other,await draft(other),address,'Спасибо',400);
@@ -91,6 +94,30 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   assert.equal((await guest(paid.orderUrl)).amount,84.15);
   assert.equal((await guest(gift+'/thanks',payload)).offer,null);
   await order(guest,await draft(guest),'other@example.test','Спасибо',400);
+
+  // Creating directly activates the same offer without a reply or notification.
+  const direct=client('direct'), manager=client('manager');
+  const present=await publish();
+  const open=present.giftUrl+'/open', create=present.giftUrl+'/create';
+  await query('INSERT INTO managers(draft,owner) VALUES($1,$2)',[present.id,digest('manager')]);
+  assert.equal((await manager(open,{})).offerPercent,null);
+  assert.equal((await manager(create,{})).offer,null);
+  assert.equal((await direct(create,{})).offer,null);
+  assert.equal((await direct(open,{})).offerPercent,15);
+  assert.equal((await direct(open,{})).offerPercent,15);
+  const own=await draft(direct);
+  assert.equal((await direct(own.route)).offer,null);
+  const activated=await direct(create,{});
+  assert.equal(activated.offer.percent,15);
+  assert.deepEqual(await direct(create,{}),activated);
+  assert.deepEqual((await direct(own.route)).offer,activated.offer);
+  assert.deepEqual((await buyer('/orders/'+present.id)).thanks,[]);
+  assert.equal((await query("SELECT 1 FROM mail_queue WHERE draft=$1 AND purpose LIKE 'thanks-%'",[present.id])).rows.length,0);
+  const discounted=await order(direct,own,'direct@example.test');
+  assert.equal((await direct(discounted.orderUrl)).amount,84.15);
+  assert.equal((await direct(open,{})).offerPercent,null);
+  assert.equal((await direct(create,{})).offer,null);
+
   const next=await publish();
   await buyer('/orders/'+next.id+'/send-gift',{email:'team@example.test'});
   await other(next.giftUrl+'/open',{});
@@ -106,6 +133,7 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   const another=await draft(fourth);
   await order(fourth,another,'TEAM@example.test','Спасибо',400);
   await query('UPDATE drafts SET refunded_at=now() WHERE id=$1',[duplicate.id]);
+  await fourth(duplicate.giftUrl+'/create',{},410);
   await order(fourth,another,'unused@example.test','Спасибо',400);
   const last=await publish();
   const third=client('third');
@@ -114,6 +142,7 @@ test('A reply notifies the buyer once and the recipient alone can reserve a firs
   const pending=await draft(third);
   await order(third,pending,address,'Спасибо',400);
   await query("UPDATE drafts SET expires_at=now()-interval '1 day' WHERE id=$1",[last.id]);
+  await third(last.giftUrl+'/create',{},410);
   await order(third,pending,'unused@example.test','Спасибо',400);
   const idea=await buyer('/support/orders/'+source.id+'/idea',{idea:'Зимний лес'});
   assert.equal(idea.percent,15);

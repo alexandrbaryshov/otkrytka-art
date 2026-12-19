@@ -151,18 +151,21 @@ function key() {
 
 function fullUrl(link) { return new URL(link, location.origin).href; }
 
-async function copyText(text) {
+async function copyText(text, status = notice) {
+  if (status === notice) clearTimeout(noticeTimer);
+  status.replaceChildren();
   try {
     await navigator.clipboard.writeText(text);
-    say('Скопировано');
+    const success = element('span','Скопировано');
+    status.replaceChildren(success);
+    setTimeout(() => success.remove(), 3500);
   } catch {
     const field = element('textarea');
     field.value = text;
     field.readOnly = true;
     field.setAttribute('aria-label', 'Текст для копирования');
     field.rows = 3;
-    notice.replaceChildren(element('span', 'Выделите и скопируйте текст'), field);
-    clearTimeout(noticeTimer);
+    status.replaceChildren(element('span', 'Скопируйте выделенный текст'), field);
     field.focus();
     field.select();
   }
@@ -184,8 +187,8 @@ function similarCard(order) {
 let currentOrder;
 let activeDialog;
 
-function showOrderDialog(dialog,step) {
-  if(history.state?.orderStep!==step) history.pushState({orderStep:step},'');
+function showConfirmation(dialog) {
+  if(history.state?.orderStep!=='confirm') history.pushState({orderStep:'confirm'},'');
   activeDialog=dialog;
   dialog.addEventListener('cancel',event=>{
     event.preventDefault();
@@ -195,28 +198,22 @@ function showOrderDialog(dialog,step) {
     dialog.remove();
     if(activeDialog===dialog) {
       activeDialog=null;
-      if(history.state?.orderStep===step) history.back();
+      if(history.state?.orderStep==='confirm') history.back();
     }
   },{once:true});
   document.body.append(dialog);
   dialog.showModal();
 }
 
-function dismissOrderDialog() {
-  const dialog=activeDialog;
-  activeDialog=null;
-  dialog?.close();
-}
-
 function restoreOrderStep() {
   if(!currentOrder) return;
-  dismissOrderDialog();
+  activeDialog?.close();
+  activeDialog=null;
   const step=history.state?.orderStep;
   const details=new URLSearchParams(location.search).get('view')==='details';
   if(details!==!!main.querySelector('.order-details')) renderOrder(currentOrder);
   const edit=main.querySelector('.order-edit');
   if(edit) edit.open=step==='edit';
-  if(step==='share' && currentOrder.giftUrl) deliverGift(currentOrder);
   if(step==='confirm' && !currentOrder.giftUrl && currentOrder.status==='paid' && currentOrder.card) confirmDelivery(currentOrder);
 }
 
@@ -228,18 +225,19 @@ if(route==='orders') {
 function confirmDelivery(order) {
   const dialog=element('dialog','','delivery-dialog');
   dialog.setAttribute('aria-labelledby','confirm-delivery');
-  const title=element('h2','Всё готово к отправке?');
+  const title=element('h2','Всё верно?');
   title.id='confirm-delivery';
-  const back=action('Вернуться к проверке',()=>dialog.close(),'secondary');
-  const confirm=action('Подтвердить отправку',async()=>{
+  const back=action('Назад',()=>dialog.close(),'secondary');
+  const confirm=action('Создать ссылку',async()=>{
     back.disabled=true;
     try {
       await api(base+'/hand',{version:order.version});
       const published=await loadOrder();
       if(dialog===activeDialog && published.giftUrl) {
-        dismissOrderDialog();
-        history.replaceState({orderStep:'share'},'');
-        deliverGift(published);
+        // The close handler removes the confirmation step from the way back to the order details.
+        dialog.close();
+        window.scrollTo({top:0,behavior:'instant'});
+        moveFocus(main.querySelector('h1'));
       }
     } catch(error) {
       dialog.close();
@@ -247,9 +245,10 @@ function confirmDelivery(order) {
       throw error;
     }
   });
-  dialog.append(title,element('p','Получатель — '+order.card.name),element('strong','После подтверждения нельзя изменить получателя, подпись и поздравление.'),
-    element('p','Ссылка будет действовать 90 дней с момента подтверждения. Отправьте её получателю сами. Посмотреть открытку сможет любой, у кого есть ссылка.'),actions(confirm,back));
-  showOrderDialog(dialog,'confirm');
+  dialog.append(title,element('strong','Кому — '+order.card.name),
+    element('p','После этого правки закроются. Открытка будет доступна всем по ссылке 90 дней.'),
+    actions(confirm,back));
+  showConfirmation(dialog);
   back.focus();
 }
 
@@ -266,7 +265,7 @@ function feedbackIcon(pathData) {
 
 function orderFeedback(order) {
   const section = element('section', '', 'service-block');
-  const idea = action('Предложить идею и получить скидку 15%', () => {
+  const idea = action('Предложить идею · скидка 15%', () => {
     const form = element('form', '', 'service-form');
     const input = formField(form,'Ваша идея открытки','idea',{multiline:true,maxLength:1000});
     submit(form,'Отправить идею',async () => {
@@ -291,48 +290,42 @@ function orderFeedback(order) {
   idea.prepend(feedbackIcon('M9.5 16.5c0-2.6-3-3.4-3-7a5.5 5.5 0 0 1 11 0c0 3.6-3 4.4-3 7zM9.8 19h4.4m-3.3 2.5h2.2M12 16.5v-5L10 10m2 1.5 2-1.5M2 9.5h1.7m16.6 0H22M4 3l1.3 1.3M20 3l-1.3 1.3'));
   const buttons = actions(review,idea);
   buttons.classList.add('feedback-actions');
-  section.append(element('h2','Помогите нам стать лучше'),buttons);
+  section.append(buttons);
   return section;
 }
 
-function deliverGift(order) {
-  const dialog = element('dialog', '', 'delivery-dialog');
-  dialog.setAttribute('aria-label', 'Поделиться открыткой');
+function giftMessage(order) {
   const name = order.card?.name?.trim();
-  const greeting = (name ? 'Привет, ' + name : 'Привет') + ', у меня для тебя сюрприз!';
-  const url = fullUrl(order.giftUrl);
-  const message = greeting + '\n' + url;
-  const field = element('textarea');
-  field.readOnly = true;
-  field.value = message;
-  field.setAttribute('aria-label','Сообщение со ссылкой');
-  const status = element('p');
-  status.setAttribute('role','status');
-  const buttons = actions();
-  if (navigator.share) buttons.append(action('Поделиться',async () => {
-    try { await navigator.share({text:message}); dialog.close(); }
-    catch (error) { if (error.name !== 'AbortError') status.textContent = 'Скопируйте сообщение и отправьте его в чат.'; }
-  }));
-  buttons.append(action('Скопировать сообщение',async () => {
-    try { await navigator.clipboard.writeText(message); status.textContent = 'Сообщение скопировано!'; }
-    catch { field.value=message; field.focus(); field.select(); status.textContent = 'Скопируйте выделенный текст и отправьте его.'; }
-  },navigator.share ? 'secondary' : 'primary'));
-  dialog.replaceChildren(element('h2','Поделиться открыткой'),field,buttons,status,action('Вернуться к заказу',()=>dialog.close(),'text-button'));
-  showOrderDialog(dialog,'share');
+  return (name ? 'Привет, ' + name : 'Привет') + '! У меня для тебя сюрприз!\n' + fullUrl(order.giftUrl);
 }
 
-function shareActions(link, label = 'Поделиться', invitation = '') {
+function deliveryActions(order) {
+  const buttons = actions();
+  buttons.classList.add('delivery-actions');
+  const status = element('div', '', 'copy-status');
+  status.setAttribute('role', 'status');
+  if (navigator.share) buttons.append(action('Поделиться',async () => {
+    status.replaceChildren();
+    try { await navigator.share({text:giftMessage(order)}); }
+    catch (error) { if (error.name !== 'AbortError') status.textContent = 'Не удалось поделиться. Скопируйте ссылку.'; }
+  }));
+  buttons.append(action('Скопировать ссылку', () => copyText(fullUrl(order.giftUrl), status),
+    navigator.share ? 'secondary' : 'primary'), makeLink('На главную', '/', 'secondary'), status);
+  return buttons;
+}
+
+function shareActions(link, label, invitation = '') {
   const url = fullUrl(link);
   const text = invitation ? invitation + '\n' + url : url;
-  const copy = action(invitation ? 'Скопировать приглашение' : 'Скопировать ссылку', () => copyText(text), 'secondary');
+  const copy = action(invitation ? 'Скопировать приглашение' : 'Скопировать ссылку на ответ', () => copyText(text), 'secondary');
   if (!navigator.share) return actions(copy);
   const share = action(label, async () => {
     try { await navigator.share({ title: 'Открытка art', text: invitation || undefined, url }); }
     catch (error) {
       if (error.name !== 'AbortError') await copyText(text);
     }
-  });
-  return actions(share, copy);
+  }, invitation ? 'primary' : 'secondary');
+  return invitation ? actions(share, copy) : actions(share);
 }
 
 function prettyDate(value) {
@@ -348,6 +341,13 @@ function loadError(error) {
   messagePage(status === 410 ? 'Доступ завершён' : 'Страница недоступна', error.message, actions(retry, makeLink('На главную', '/', 'text-button')));
 }
 
+const createUrl = '/?mode=personal&view=holiday';
+
+function createLabel(control, percent) {
+  control.textContent = 'Создать свою открытку';
+  if (percent) control.append(element('small','−' + percent + '% на первый заказ'));
+}
+
 function gift() {
   const {giftTheme, giftEdition, giftHoliday} = main.dataset;
   const template = giftEdition && templateFor(giftTheme, Number(giftEdition));
@@ -355,27 +355,31 @@ function gift() {
   const birthday = birthdaySceneFor(template, giftHoliday);
   const scene = film || birthday || newYearSceneFor(template, giftHoliday);
   const stack = element('div', '', 'service-stack service-stack--gift');
-  const stage = element('div', '', 'gift-stage');
+  const stage = main.querySelector('.gift-stage') || element('div', '', 'gift-stage');
   const title = heading('Ваша открытка');
   title.className = 'service-gift-label';
-  const cover = element('img', '', 'gift-cover');
+  const cover = stage.querySelector('.gift-cover') || element('img', '', 'gift-cover');
   cover.alt = scene?.caption || 'Для вас открытка';
-  cover.src = scene?.coverImage || '/assets/shared/envelope.webp';
+  if (!cover.src) cover.src = scene?.coverImage || '/assets/shared/envelope.webp';
   const opener = action('Открыть открытку', open, 'gift-open');
   const target = element('div', '', 'gift-card');
   target.id = 'gift-card';
   target.tabIndex = -1;
   const menu = element('div', '', 'preview-actions');
-  const reply = action('Поблагодарить', respond, 'gift-reply');
-  const replay = action('↻ Воспроизвести заново', () => play(), 'preview-repeat');
+  menu.setAttribute('role','dialog');
+  menu.setAttribute('aria-label','После просмотра');
+  const reply = action('Сказать спасибо', () => {
+    history.pushState({giftReply:true}, '');
+    respond();
+  }, 'gift-reply');
+  const create = action('', createOwn, 'gift-create');
+  const replay = action('↻ Ещё раз', () => play(), 'preview-repeat');
+  const links = element('div','','gift-links');
+  links.append(replay, makeLink('На главную','/','gift-home'));
   const response = element('div', '', 'gift-response');
   const thanks = element('section');
-  const back = action('Вернуться к открытке', () => {
-    response.hidden = true;
-    stage.hidden = false;
-    reply.focus();
-  }, 'text-button');
-  menu.append(reply, replay);
+  const back = action('К открытке', () => history.back(), 'gift-back');
+  menu.append(reply, create, links);
   response.append(thanks, back);
   menu.hidden = response.hidden = target.hidden = true;
   const backdrop = cover.cloneNode();
@@ -386,26 +390,41 @@ function gift() {
   show(stack, 'Ваша открытка');
 
   let card;
+  let offerPercent;
   let timer;
   let ready = false;
+  let sent = false;
   function toggle(visible) {
     stage.classList.toggle('finished', visible);
+    target.inert = visible;
     menu.hidden = !visible;
     (visible ? reply : target).focus({preventScroll:true});
   }
+  function showMenuLater() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      ready = true;
+      toggle(true);
+    }, 4500);
+  }
+  // Give people time to finish scrolling or turn the page before covering the text.
+  function reading() {
+    if (!ready && target.classList.contains('revealed')) showMenuLater();
+  }
+  target.addEventListener('scroll', reading, true);
+  target.addEventListener('pointerdown', reading);
   function play(media) {
     ready = false;
     clearTimeout(timer);
     target.hidden = false;
+    target.classList.remove('revealed');
     target.scrollTop = 0;
     toggle(false);
     renderCard(target, card, {
       demo:true, open:false, playOnMount:true, media,
       afterReveal() {
-        timer = setTimeout(() => {
-          ready = true;
-          toggle(true);
-        }, 4500);
+        target.classList.add('revealed');
+        showMenuLater();
       },
     });
   }
@@ -429,6 +448,8 @@ function gift() {
     try {
       const gift = await api(base + '/open', {});
       card = gift.card;
+      offerPercent = gift.offerPercent;
+      createLabel(create,offerPercent);
       notice.textContent = '';
       play(media);
       backdrop.remove();
@@ -443,17 +464,45 @@ function gift() {
       else say(error.message, true);
     }
   }
+  async function createOwn() {
+    notice.textContent = '';
+    if (offerPercent && !sent) {
+      const {offer} = await api(base + '/create', {});
+      if (!offer) {
+        offerPercent = null;
+        createLabel(create,null);
+        say('Скидка больше недоступна. Можно создать открытку по обычной цене.');
+        return;
+      }
+    }
+    if (!menu.hidden && !stage.hidden) location.assign(createUrl);
+  }
   function respond() {
-    if (!thanks.hasChildNodes()) renderReply(thanks, card.mode);
+    if (!thanks.hasChildNodes()) renderReply(thanks, offer => {
+      sent = true;
+      reply.textContent = 'Мой ответ';
+      createLabel(create,offer?.percent);
+    });
     stage.hidden = true;
     response.hidden = false;
     moveFocus(thanks.querySelector('h2'));
   }
+  if (history.state?.giftReply) history.replaceState(null, '');
+  addEventListener('popstate', () => {
+    if (!card) return;
+    if (history.state?.giftReply && ready) return respond();
+    response.hidden = true;
+    stage.hidden = false;
+    if (ready) toggle(true);
+  });
+  response.addEventListener('keydown', event => {
+    if (event.key === 'Escape') history.back();
+  });
   stage.onclick = event => {
-    if (ready && !event.target.closest('button')) toggle(menu.hidden);
+    if (ready && !event.target.closest('button,a')) toggle(menu.hidden);
   };
   target.onkeydown = event => {
-    if (ready && ['Enter',' '].includes(event.key)) {
+    if (ready && event.target === target && ['Enter',' '].includes(event.key)) {
       event.preventDefault();
       toggle(true);
     }
@@ -471,11 +520,11 @@ function thankNote(template, message) {
   return note;
 }
 
-function renderReply(container, mode) {
-  const title = element('h2', 'Спасибо в ответ');
+function renderReply(container, onSent) {
+  const title = element('h2', 'Сказать спасибо');
   const form = element('form', '', 'service-form');
   const choices = document.createElement('fieldset');
-  choices.append(element('legend', 'Выберите слова'));
+  choices.setAttribute('aria-label', 'Выберите слова');
   for (const [id, label] of Object.entries(answers)) {
     const row = element('label', '', 'thank-choice');
     const radio = document.createElement('input');
@@ -487,37 +536,21 @@ function renderReply(container, mode) {
     choices.append(row);
   }
   form.append(choices);
-  const phrase = formField(form, 'Своя фраза (по желанию)', 'message', { multiline: true, maxLength: 300, required: false });
-  const preview = element('div');
-  preview.setAttribute('aria-label', 'Предпросмотр благодарности');
-  const render = () => preview.replaceChildren(thankNote(form.elements.template.value, phrase.value.trim()));
-  form.addEventListener('input', render);
+  const phrase = formField(form, 'Добавить свои слова', 'message', { multiline: true, maxLength: 300, required: false });
+  phrase.rows = 2;
+  phrase.placeholder = 'Необязательно';
   let submissionKey = key();
   form.addEventListener('input', () => { submissionKey = key(); });
-  form.append(preview);
-  render();
   submit(form, 'Отправить спасибо', async () => {
     const response = await api(base + '/thanks', { template: form.elements.template.value, message: phrase.value.trim(), key: submissionKey });
-    const done = element('h2', 'Ваша благодарность отправлена');
-    container.replaceChildren(done, element('p', mode === 'team' ? 'Организатор увидит её в разделе «Ответы». Можно поделиться и в общем чате.' : 'Автор увидит её в разделе «Ответы».'));
-    if (response.mailQueued) container.append(element('p','Уведомление для автора открытки принято к отправке по почте.'));
-    const next = element('div','','thanks-next');
-    next.append(element('h3','А кого хотите порадовать вы?'));
-    if (response.offer) {
-      const {code,percent,expiresAt,byEmail} = response.offer;
-      next.append(element('p', 'Дарим вам скидку ' + percent + '% на первую открытку.'),
-        element('strong', 'Промокод «' + code + '»'),
-        element('p', 'Код подставится сам при оформлении в этом браузере. Действует до ' +
-          prettyDate(expiresAt).replace(/\.$/,'') + '.' + (byEmail ? ' Укажите почту, на которую пришёл подарок.' : ''), 'service-meta'));
-    }
-    next.append(makeLink('Выбрать открытку','/?mode=personal&view=holiday','primary'));
-    container.append(next);
-    if (response.url) {
-      const sharing = shareActions(response.url, 'Поделиться спасибо в чате');
-      sharing.querySelector('.primary')?.classList.replace('primary','secondary');
-      container.append(sharing);
-    }
-    moveFocus(done);
+    onSent(response.offer);
+    notice.textContent = '';
+    const done = element('h2', 'Спасибо отправлено');
+    const next = makeLink('',createUrl,'primary gift-create');
+    createLabel(next,response.offer?.percent);
+    container.replaceChildren(done, next);
+    if (response.url) container.append(shareActions(response.url, 'Поделиться ответом'));
+    if (!container.closest('[hidden]')) moveFocus(done);
   });
   container.replaceChildren(title, form);
 }
@@ -607,10 +640,6 @@ function recover() {
 function responseList(answersList) {
   const block = element('section', '', 'service-block');
   block.append(element('h2', 'Ответы'));
-  if (!answersList?.length) {
-    block.append(element('p', 'Здесь появятся благодарности за открытку.', 'service-meta'));
-    return block;
-  }
   const list = element('ul', '', 'service-quotes');
   for (const answer of answersList) {
     const item = document.createElement('li');
@@ -625,7 +654,7 @@ function responseList(answersList) {
 function orderEdit(order, preview) {
   const details = document.createElement('details');
   details.className='order-edit';
-  const toggle=element('summary', 'Исправить имя, подпись или пожелание', 'disclosure-button');
+  const toggle=element('summary', 'Исправить текст', 'disclosure-button');
   toggle.addEventListener('click',event=>{
     event.preventDefault();
     if(details.open) return history.back();
@@ -640,7 +669,7 @@ function orderEdit(order, preview) {
   const draft = () => ({ ...order.card, signature: signature.value.trim(), name: name.value.trim(), message: message.value.trim() });
   form.addEventListener('input', () => renderCard(preview, draft()));
   details.addEventListener('toggle', () => renderCard(preview, details.open ? draft() : order.card, {open: details.open}));
-  form.append(element('p', 'Сохраните исправления перед отправкой. Чтобы отменить правки, сверните форму.', 'service-help'));
+  form.append(element('p', 'Сверните форму, чтобы отменить правки.', 'service-help'));
   submit(form, 'Сохранить исправления', async () => {
     try {
       await api(base + '/edit', { signature: signature.value.trim(), name: name.value.trim(), message: message.value.trim(), version: order.version });
@@ -726,10 +755,10 @@ function renderOrder(order) {
   const paid = order.status === 'paid';
   const published = paid && !!order.giftUrl && !expired;
   const ready = paid && !team && !published && !expired;
-  const title = expired ? 'Срок доступа завершён' : ready || published ? 'Открытка готова к вручению' :
+  const title = expired ? 'Срок доступа завершён' : published ? 'Ссылка готова' : ready ? 'Открытка готова' :
     paid && team ? 'Оплачено, сбор открыт' : order.status === 'cancelled' ? 'Оплата отменена' : 'Проверяем оплату';
-  const explanation = ready ? 'Проверьте имя, подпись и поздравление. До подтверждения отправки их можно исправить.' : expired ? 'Срок доступа к этому подарку закончился.' : published ? 'Поделитесь подарочной ссылкой с получателем.' :
-    paid && team ? 'Можно приглашать участников до самого вручения. Когда все слова собраны, проверьте открытку.' :
+  const explanation = expired ? 'Срок доступа к этому подарку закончился.' : ready || published ? '' :
+    paid && team ? 'Приглашайте участников до вручения.' :
     order.status === 'cancelled' ? 'Можно повторить оплату этой же открытки.' : 'Здесь появится результат после подтверждения оплаты.';
   const layout = element('div', '', 'service-layout service-layout--order');
   const panel = element('div', '', 'service-controls');
@@ -747,7 +776,7 @@ function renderOrder(order) {
     if(order.card) summary.append(element('p','Кому — '+order.card.name),element('p',order.card.message),
       element('p',order.card.signature ? 'От кого — '+order.card.signature : 'От коллектива'));
   }
-  if (Number.isFinite(Number(order.amount))) {
+  if ((details || !paid) && Number.isFinite(Number(order.amount))) {
     summary.append(element('p', (team ? 'От коллектива' : 'Личная открытка') + ' · ' + Number(order.amount).toLocaleString('ru-RU') + ' ₽', 'service-meta'));
   }
   const preview = element('div', '', 'service-order-card service-preview');
@@ -756,20 +785,31 @@ function renderOrder(order) {
     if(order.expiresAt) summary.append(element('p','Ссылка действует до '+prettyDate(order.expiresAt),'service-meta'));
     const back=history.state?.orderStep==='details' ? action('Вернуться к заказу',()=>history.back()) :
       makeLink('Вернуться к заказу',location.pathname,'primary');
-    summary.append(actions(back,makeLink('Мои открытки','/my','secondary')));
+    summary.append(actions(back,makeLink('Мои открытки','/my','secondary')), supportProof(order));
     layout.append(summary,order.card && !expired ? preview : art());
     show(layout,'Сведения о заказе');
     return;
   }
+  const orderInfo = action('Сведения о заказе',()=>{
+    history.pushState({orderStep:'details'},'',location.pathname+'?view=details');
+    renderOrder(order);
+    window.scrollTo(0,0);
+    moveFocus(main.querySelector('h1'));
+  },'order-info');
   if (published) {
-    summary.append(action('Отправить открытку', () => deliverGift(order)));
-    if (order.expiresAt) summary.append(element('p', 'Ссылка действует до ' + prettyDate(order.expiresAt), 'service-meta'));
-    summary.append(actions(action('Скопировать ссылку',()=>copyText(fullUrl(order.giftUrl)),'secondary'),similarCard(order)));
+    if (order.expiresAt) summary.append(element('p', 'Действует до ' + prettyDate(order.expiresAt), 'service-meta'));
+    const extra = element('details','','order-extra');
+    extra.append(element('summary','Ещё'),actions(
+      action('Скопировать сообщение',()=>copyText(giftMessage(order)),'secondary'),
+      similarCard(order)), orderFeedback(order));
+    const tools = element('div','','order-tools');
+    tools.append(extra, orderInfo);
+    summary.append(deliveryActions(order), tools);
   } else if (ready) {
     const edit=orderEdit(order,preview);
     const send=action('Поделиться подарком',()=>confirmDelivery(order));
     edit.addEventListener('toggle',()=>{send.disabled=edit.open;});
-    summary.append(edit,send);
+    summary.append(element('p','Оплачено · '+Number(order.amount).toLocaleString('ru-RU')+' ₽','service-meta'),send,edit,orderInfo);
   } else if (order.status === 'cancelled' || order.status === 'pending') {
     const payment = action(order.status === 'cancelled' ? 'Повторить оплату' : 'Перейти к оплате', async () => {
       const response = await api(base + '/pay', {});
@@ -798,17 +838,13 @@ function renderOrder(order) {
     invite.append(shareActions(order.inviteUrl, 'Поделиться приглашением', invitation));
     summary.append(invite);
   }
-  if(paid && !expired) summary.append(action('Сведения о заказе',()=>{
-    history.pushState({orderStep:'details'},'',location.pathname+'?view=details');
-    renderOrder(order);
-    window.scrollTo(0,0);
-  },'text-button'),supportProof(order));
   panel.append(summary);
   // On narrow screens the reviewed card precedes the irreversible handoff.
   if (paid && team && !published && !expired && order.card) {
+    summary.append(orderInfo);
     layout.append(panel, preview, groupReview(order));
   } else {
-    if (published) panel.append(orderFeedback(order),responseList(order.thanks));
+    if (published && order.thanks?.length) panel.append(responseList(order.thanks));
     layout.append(panel, order.card && !expired ? preview : art());
   }
   show(layout, 'Ваш заказ');
