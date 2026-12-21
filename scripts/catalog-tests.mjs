@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { templateFor } from '../public/templates.js';
+import { catalog, templateFor } from '../public/templates.js';
+
+test('Soviet edition 4 changes only the New Year clock sound', () => {
+  const previous = templateFor('soviet', 3);
+  assert.equal(previous.newYearScene.towerChimes, undefined);
+  assert.deepEqual(catalog.find(item => item.id === 'soviet'), {
+    ...previous, version: 4, newYearScene: { ...previous.newYearScene, towerChimes: true },
+  });
+});
 
 function client() {
   const cookies = new Map();

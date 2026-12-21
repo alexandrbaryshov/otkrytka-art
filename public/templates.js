@@ -23,7 +23,7 @@ const designs = {
   funny: originalEditions('funny', 'В стиле шуточной открытки', 'В стиле шуточной открытки', 'Ура, гуляем!', 'cover-smile'),
 };
 const soviet = designs.soviet;
-soviet.published = 3;
+soviet.published = 4;
 soviet.versions[3] = {
   ...soviet.versions[2],
   version: 3,
@@ -36,6 +36,11 @@ soviet.versions[3] = {
     preview: '',
     coverImage: '/assets/cards/birthday/soviet/soviet-birthday-cover.webp',
   },
+};
+soviet.versions[4] = {
+  ...soviet.versions[3],
+  version: 4,
+  newYearScene: { ...soviet.versions[3].newYearScene, towerChimes: true },
 };
 const anime = designs.anime;
 anime.published = 4;

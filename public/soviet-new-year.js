@@ -7,23 +7,38 @@ const duration = 15;
 const lights = [[72,205],[86,166],[165,85],[209,78],[251,51],[296,49],[333,73],[372,78],[417,114],[455,139],[495,177],[482,231],[491,296],[475,363],[95,363],[84,290],[240,334],[173,405],[412,420],[243,497],[137,548],[205,633],[337,605],[402,683],[479,628],[132,683]];
 
 function bell(audio, time, pitch, volume, length, partials) {
-  for (const [ratio, weight] of partials) {
+  for (const [ratio, weight, decay = 1] of partials) {
     const tone = audio.createOscillator();
     const gain = audio.createGain();
+    const end = time + length * decay;
     tone.frequency.value = pitch * ratio;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(volume * weight, time + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
     tone.connect(gain).connect(audio.destination);
     tone.start(time);
-    tone.stop(time + length);
+    tone.stop(end);
   }
 }
 
-function playSound(audio, start, music) {
-  const chime = [[1,1],[2.76,.25],[5.4,.12]];
-  for (const [index, step] of steps.entries()) {
-    bell(audio, start + step, index === 4 ? 147 : 185, .15, index === 4 ? 1.25 : .32, chime);
+function playSound(audio, start, music, towerChimes) {
+  if (towerChimes) {
+    // Close pairs give the bronze a slow beat. The high overtones die away first.
+    const bronze = [
+      [.5,.55,1.15], [1,1], [1.004,.34,.92], [1.19,.6,.87], [1.51,.22,.68],
+      [2,.63,.75], [2.008,.24,.63], [2.7,.3,.43], [3.76,.23,.28],
+      [4.06,.15,.19], [5.43,.13,.12], [6.8,.08,.08],
+    ];
+    const notes = [392, 293.66, 329.63, 246.94, 196];
+    for (const [index, step] of steps.entries()) {
+      const final = step === midnight;
+      bell(audio, start + step, notes[index], final ? .092 : .082, final ? 3.2 : 2.6, bronze);
+    }
+  } else {
+    const chime = [[1,1],[2.76,.25],[5.4,.12]];
+    for (const [index, step] of steps.entries()) {
+      bell(audio, start + step, index === 4 ? 147 : 185, .15, index === 4 ? 1.25 : .32, chime);
+    }
   }
   if (!music) return;
   const track = audio.createBufferSource();
@@ -144,6 +159,7 @@ class SovietNewYear extends HTMLElement {
     this.titleArt = new Image();
     this.titleArt.src = '/assets/cards/new-year/soviet/soviet-new-year-title.webp';
     this.picture.src = scene.coverImage;
+    this.towerChimes = scene.towerChimes;
     this.canvas = this.querySelector('canvas');
     this.message = this.querySelector('article');
     [this.playButton, this.readButton] = this.querySelectorAll('button');
@@ -191,7 +207,7 @@ class SovietNewYear extends HTMLElement {
       this.draw(0);
       this.canvas.hidden = false;
       const start = performance.now();
-      if (this.audio) playSound(this.audio, this.audio.currentTime, music);
+      if (this.audio) playSound(this.audio, this.audio.currentTime, music, this.towerChimes);
       const draw = now => {
         const time = Math.min(duration, (now - start) / 1000);
         this.draw(time);
