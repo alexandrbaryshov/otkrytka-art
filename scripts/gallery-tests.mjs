@@ -1,7 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { catalog, fitsHoliday } from '../public/templates.js';
 
 const base = process.env.OTDUSHI_TEST_URL;
+
+test('Demo greetings follow the occasion in the catalogue and on the home page', async () => {
+  const window = {};
+  runInNewContext(await readFile(new URL('../public/content.js', import.meta.url), 'utf8'), {window});
+  const content = window.OTDUSHI_CONTENT;
+  const topics = {
+    birthday: /днём рождения/i, christmas: /Рождеством/, wedding: /днём свадьбы/i,
+    'march-8': /весн/i, 'february-23': /мирного неба/i, anniversary: /дат/i,
+    valentine: /люблю|валентинку/i, 'labour-day': /весенн|майских/i, 'victory-day': /памят|Побед/i,
+  };
+  for (const [holiday, topic] of Object.entries(topics)) {
+    const theme = catalog.find(entry => fitsHoliday(entry, holiday)).id;
+    for (const mode of ['personal', 'team']) {
+      for (const featured of mode === 'personal' ? [false, true] : [false]) {
+        const card = content.demoCard({holiday, theme, mode}, {featured});
+        assert.match(card.message, topic, holiday);
+        assert.doesNotMatch(card.message, /нов\S*\s+год|мандарин/i);
+        assert.ok(card.message.length <= 160);
+        if (holiday === 'wedding') assert.match(card.name, / и /);
+      }
+    }
+  }
+  const sample = {holiday:'new-year', mode:'personal'};
+  assert.equal(content.demoCard(sample).message, 'Пусть новый год принесёт хорошие новости, тёплые встречи и время на то, что ты давно откладываешь.');
+  assert.equal(content.demoCard({...sample, mode:'team'}).message, 'Спасибо за этот год вместе! Желаем спокойных каникул и новых идей, к которым захочется вернуться после праздников.');
+  assert.equal(content.demoCard(sample, {featured:true}).message, 'С Новым годом! Пусть дома пахнет мандаринами, в гости чаще приходят друзья, а самое заветное желание обязательно сбудется.');
+});
+
 async function html(path) {
   const response = await fetch(base + path);
   assert.equal(response.status, 200);

@@ -18,8 +18,7 @@ export async function show(dialog, item, action, media) {
   const mode = params.get('mode') === 'team' ? 'team' : 'personal';
   const holiday = params.get('holiday');
   const sample = {mode, holiday, theme:item.dataset.id, templateVersion:Number(item.dataset.edition)};
-  const message = window.OTDUSHI_CONTENT.holidays.find(h => h.id === holiday)[mode][0];
-  const card = {...sample, message, name:'Алёна', signature:mode === 'team' ? 'Коллеги' : 'С любовью, Маша', wishes:[]};
+  const card = window.OTDUSHI_CONTENT.demoCard(sample);
   dialog.insertAdjacentHTML('beforeend', `
     <div class="preview-actions" hidden>
       <button type="button" id="demo-personalize">Заполнить поздравление</button>

@@ -103,10 +103,8 @@ function featuredGallery(listedThemes, createDraft) {
       return;
     }
     if (!poster.isConnected || !dialog.open) return;
-    const message = holiday === 'birthday'
-      ? 'С днём рождения! Желаю тебе здоровья, смелости для новых затей и побольше вечеров, когда все свои за одним столом.'
-      : 'С Новым годом! Пусть дома пахнет мандаринами, в гости чаще приходят друзья, а самое заветное желание обязательно сбудется.';
-    renderCard(player, {...sample, name:'Саша', message, signature:'С любовью, Света', wishes:[]}, {open:false, playOnMount:true, media});
+    const card = window.OTDUSHI_CONTENT.demoCard(sample, {featured:true});
+    renderCard(player, card, {open:false, playOnMount:true, media});
   }
 
   const track = byId('featured-cards');
