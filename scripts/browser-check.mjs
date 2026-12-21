@@ -271,6 +271,17 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
       await expect.poll(() => animation.evaluate(video => video.currentTime), {timeout: 13000}).toBeGreaterThan(10);
       await expect(words).toBeHidden();
+      const confetti = film.locator('.gatsby-confetti');
+      await expect(confetti).toBeVisible();
+      const sample = () => confetti.evaluate(canvas => {
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.some(value => value > 0) ? canvas.toDataURL() : null;
+      });
+      const falling = await sample();
+      assert.ok(falling);
+      await guest.waitForFunction(() => document.querySelector('hero-birthday video').currentTime >= 14);
+      const last = await sample();
+      assert.ok(last && last !== falling, 'Confetti keeps moving in the final second');
     }
     await expect(words).toBeVisible({timeout: 20000});
     await expect(greeting.getByText('Катя', {exact: true})).toBeVisible();
@@ -283,6 +294,7 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await inspect(guest, 'funny-gift');
       if (mbps) await checkGiftPlayback(film, mbps);
     } else if (gatsby) {
+      await expect(film.locator('.gatsby-confetti')).toHaveCount(0);
       assert.ok(!audio.playing && Math.abs(audio.duration - 15) < .05, 'The Gatsby song plays for the 15-second show');
       await expect(film.getByAltText('Тост Гэтсби и золотая надпись «С днем рождения!»')).toBeVisible();
       await inspect(guest, 'gatsby-gift');

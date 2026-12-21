@@ -100,7 +100,7 @@ handmade.versions[5] = {
   },
 };
 const hero = designs.hero;
-hero.published = 4;
+hero.published = 5;
 hero.versions[3] = {
   ...hero.versions[2],
   version: 3,
@@ -122,6 +122,11 @@ hero.versions[4] = {
     video: '/assets/cards/new-year/owl/owl-new-year.mp4',
     music: '/assets/cards/new-year/owl/owl-new-year-music.mp3',
   },
+};
+hero.versions[5] = {
+  ...hero.versions[4],
+  version: 5,
+  birthdayScene: { ...hero.versions[4].birthdayScene, confetti: true },
 };
 const funny = designs.funny;
 funny.published = 4;

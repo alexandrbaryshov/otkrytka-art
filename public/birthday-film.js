@@ -104,7 +104,9 @@ export function preloadBirthdayVideo(theme) {
 class BirthdayFilm extends HTMLElement {
   setup(card, { beforeOpen, afterReveal, demo, media, open = !beforeOpen } = {}) {
     this.scene = scenes[card.theme];
-    const opening = this.scene.opening || birthdaySceneFor(templateFor(card.theme, card.templateVersion), card.holiday).coverImage;
+    const birthday = birthdaySceneFor(templateFor(card.theme, card.templateVersion), card.holiday);
+    this.confetti = birthday?.confetti;
+    const opening = this.scene.opening || birthday.coverImage;
     this.setAttribute('role', 'article');
     this.setAttribute('aria-label', this.scene.label);
     this.beforeOpen = beforeOpen;
@@ -237,7 +239,9 @@ class BirthdayFilm extends HTMLElement {
       if (focused && [this.play, document.body].includes(document.activeElement)) {
         this.skip.focus({preventScroll:true});
       }
-      this.closeFilm = playLetterFilm(this, this.video, this.scene.video, () => {
+      let stopConfetti;
+      const close = this.closeFilm = playLetterFilm(this, this.video, this.scene.video, () => {
+        stopConfetti?.();
         this.closeFilm = null;
         if (!this.isConnected) return;
         if (!this.scene.duration || !this.video.ended || this.skipping || motion.matches || document.hidden) {
@@ -249,6 +253,11 @@ class BirthdayFilm extends HTMLElement {
         const delay = Math.max(1400, this.scene.duration - elapsed);
         this.revealTimer = setTimeout(() => this.showMessage(document.activeElement === this.skip), delay);
       }, this.audio);
+      if (this.confetti) {
+        import('./gatsby-confetti.js').then(({ startConfetti }) => {
+          if (this.closeFilm === close) stopConfetti = startConfetti(this.video);
+        }).catch(() => {}); // The film can play without the extra bursts.
+      }
       this.updateMusic();
     } finally {
       this.play.disabled = false;

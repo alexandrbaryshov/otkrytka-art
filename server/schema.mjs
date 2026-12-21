@@ -121,5 +121,5 @@ export async function installSchema(tx) {
   await tx.query(`UPDATE catalog_listing SET edition=4, revision=revision+1
     WHERE theme IN ('handmade', 'anime', 'soviet', 'hero', 'funny') AND edition=3 AND revision IN (1, 2)`);
   await tx.query(`UPDATE catalog_listing SET edition=5, revision=revision+1
-    WHERE theme='handmade' AND edition=4 AND revision IN (1, 2, 3)`);
+    WHERE theme IN ('handmade', 'hero') AND edition=4 AND revision IN (1, 2, 3)`);
 }

@@ -10,6 +10,14 @@ test('Soviet edition 4 changes only the New Year clock sound', () => {
   });
 });
 
+test('Gatsby edition 5 extends the birthday confetti only for new cards', () => {
+  const previous = templateFor('hero', 4);
+  assert.equal(previous.birthdayScene.confetti, undefined);
+  assert.deepEqual(catalog.find(item => item.id === 'hero'), {
+    ...previous, version: 5, birthdayScene: { ...previous.birthdayScene, confetti: true },
+  });
+});
+
 function client() {
   const cookies = new Map();
   return async (path, method = 'GET', data) => {

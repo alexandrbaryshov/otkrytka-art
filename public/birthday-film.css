@@ -87,6 +87,14 @@ soviet-birthday .birthday-film-message .postcard-name { color: #196385; }
 
 hero-birthday { color: #fff1d2; }
 
+.gatsby-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 hero-birthday .birthday-film-stage {
   aspect-ratio: 3 / 4;
   overflow: clip;
