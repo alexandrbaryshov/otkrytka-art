@@ -257,11 +257,13 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     const greeting = film.getByRole('region', {name: 'Поздравление'});
     const words = greeting.getByText('Спасибо за наши воскресные прогулки!', {exact: true});
     const opener = guest.getByRole('button', {name: 'Открыть открытку'});
+    const next = guest.getByRole('button', {name: 'Далее', exact:true});
     if (mbps) await opener.tap();
     else await opener.click();
     await expect(animation).toBeVisible();
     await expect.poll(() => animation.evaluate(video => video.currentTime)).toBeGreaterThan(.5);
     await expect(words).toBeHidden();
+    await expect(next).toBeHidden();
     if (funny) {
       await expect.poll(() => film.evaluate(card => card.audio.currentTime)).toBeGreaterThan(.2);
     }
@@ -301,6 +303,8 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
       await inspect(guest, 'soviet-gift');
       await guest.emulateMedia({reducedMotion: 'reduce'});
     }
+    await expect(next).toBeInViewport({ratio:1});
+    await expect(guest.getByRole('region', {name:'После просмотра'})).toBeHidden();
     await guest.reload();
     await guest.emulateMedia({reducedMotion:'reduce'});
     await expect(guest.getByRole('button')).toHaveCount(1);
@@ -319,14 +323,19 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await expect(guest.getByRole('link', {name: /PDF/})).toHaveCount(0);
     const replyButton = guest.getByRole('button', {name: 'Сказать спасибо'});
     await expect(replyButton).toBeHidden();
-    await expect(replyButton).toBeVisible({timeout:6000});
-    await expect(guest.getByRole('button')).toHaveCount(3);
+    await next.click();
+    await expect(replyButton).toBeVisible();
+    await expect(guest.getByRole('button')).toHaveCount(4);
+    await expect(guest.getByRole('heading', {name:'Варя'})).toBeVisible();
     await expect(guest.getByRole('button',{name:/Ещё раз/})).toBeInViewport({ratio:1});
     await expect(guest.getByRole('button',{name:/Создать свою открытку.*−15%/})).toBeInViewport({ratio:1});
     await expect(guest.getByRole('link',{name:'На главную'})).toHaveAttribute('href','/');
     await guest.mouse.click(15,100);
+    await expect(replyButton).toBeVisible();
+    await guest.keyboard.press('Escape');
     await expect(replyButton).toBeHidden();
-    await guest.mouse.click(15,100);
+    await expect(next).toBeFocused();
+    await next.press('Enter');
     await replyButton.click();
     await guest.getByLabel('Добавить свои слова').fill('Я улыбаюсь весь день!');
     await guest.goBack();

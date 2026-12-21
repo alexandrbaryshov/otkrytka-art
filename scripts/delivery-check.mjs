@@ -150,15 +150,35 @@ export async function checkDelivery(browser, base) {
     await expectReady();
 
     const guest = await recipient.newPage();
-    const menu = guest.locator('.preview-actions');
+    const menu = guest.getByRole('region', {name:'После просмотра'});
+    const next = button(guest, 'Далее');
     const canvas = guest.locator('.gift-card paper-cake canvas');
+    const expand = async () => {
+      await expect(next).toBeInViewport({ratio:1});
+      await expect(menu).toBeHidden();
+      await next.tap();
+      await expect(menu).toBeVisible();
+      await expect(canvas).toBeInViewport({ratio:1});
+      const [art, actions] = await Promise.all([canvas.boundingBox(), menu.boundingBox()]);
+      assert.ok(art.y + art.height <= actions.y + 1, 'Actions stay below the greeting');
+    };
     const open = async () => {
       await guest.goto(gift.href);
       await button(guest, 'Открыть открытку').tap();
       await expect(canvas).toHaveAttribute('aria-label', label);
-      await expect(menu).toBeVisible({timeout: 10000});
+      await expect(next).toBeVisible();
     };
     await open();
+    // Let the old automatic 4.5-second menu deadline pass without any input.
+    await guest.waitForTimeout(5000);
+    await expect(menu).toBeHidden();
+    await expect(canvas).toBeInViewport({ratio:1});
+    await capture(guest, 'reading');
+    await canvas.tap();
+    await expand();
+    await button(menu, 'Свернуть').tap();
+    await expect(next).toBeFocused();
+    await expand();
     const create = button(menu, offerLabel);
     const reply = button(menu, /Сказать спасибо/);
     await expect(reply).toBeInViewport({ratio: 1});
@@ -168,7 +188,7 @@ export async function checkDelivery(browser, base) {
     await button(menu, /Ещё раз/).tap();
     await expect(menu).toBeHidden();
     await expect(canvas).toHaveAttribute('aria-label', label);
-    await expect(menu).toBeVisible({timeout: 10000});
+    await expand();
 
     await guest.route('**/api/gift/*/create', route => route.abort(), {times: 1});
     await create.tap();
@@ -185,6 +205,7 @@ export async function checkDelivery(browser, base) {
     assert.deepEqual((await order()).thanks, []);
 
     await open();
+    await expand();
     await reply.tap();
     const response = guest.locator('.gift-response');
     await response.getByLabel('Добавить свои слова').fill('Очень приятно!');

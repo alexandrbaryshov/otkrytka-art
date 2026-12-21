@@ -365,66 +365,50 @@ function gift() {
   const target = element('div', '', 'gift-card');
   target.id = 'gift-card';
   target.tabIndex = -1;
-  const menu = element('div', '', 'preview-actions');
-  menu.setAttribute('role','dialog');
+  const next = action('Далее', () => toggle(true), 'gift-next');
+  const menu = element('section', '', 'gift-actions');
   menu.setAttribute('aria-label','После просмотра');
   const reply = action('Сказать спасибо', () => {
     history.pushState({giftReply:true}, '');
     respond();
   }, 'gift-reply');
   const create = action('', createOwn, 'gift-create');
-  const replay = action('↻ Ещё раз', () => play(), 'preview-repeat');
+  const replay = action('↻ Ещё раз', () => play(), 'gift-repeat');
+  const collapse = action('Свернуть', () => toggle(false), 'gift-collapse');
   const links = element('div','','gift-links');
-  links.append(replay, makeLink('На главную','/','gift-home'));
+  links.append(replay, makeLink('На главную','/','gift-home'), collapse);
   const response = element('div', '', 'gift-response');
   const thanks = element('section');
   const back = action('К открытке', () => history.back(), 'gift-back');
   menu.append(reply, create, links);
   response.append(thanks, back);
-  menu.hidden = response.hidden = target.hidden = true;
+  next.hidden = menu.hidden = response.hidden = target.hidden = true;
   const backdrop = cover.cloneNode();
   backdrop.className = 'gift-backdrop';
   backdrop.alt = '';
-  stage.append(backdrop, cover, opener, target, menu);
+  stage.append(backdrop, cover, opener, target, next, menu);
   stack.append(title, stage, response);
   show(stack, 'Ваша открытка');
 
   let card;
   let offerPercent;
-  let timer;
-  let ready = false;
   let sent = false;
   function toggle(visible) {
-    stage.classList.toggle('finished', visible);
-    target.inert = visible;
+    next.hidden = visible;
     menu.hidden = !visible;
-    (visible ? reply : target).focus({preventScroll:true});
+    (visible ? reply : next).focus({preventScroll:true});
   }
-  function showMenuLater() {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      ready = true;
-      toggle(true);
-    }, 4500);
-  }
-  // Give people time to finish scrolling or turn the page before covering the text.
-  function reading() {
-    if (!ready && target.classList.contains('revealed')) showMenuLater();
-  }
-  target.addEventListener('scroll', reading, true);
-  target.addEventListener('pointerdown', reading);
   function play(media) {
-    ready = false;
-    clearTimeout(timer);
+    next.hidden = menu.hidden = true;
     target.hidden = false;
     target.classList.remove('revealed');
     target.scrollTop = 0;
-    toggle(false);
+    target.focus({preventScroll:true});
     renderCard(target, card, {
       demo:true, open:false, playOnMount:true, media,
       afterReveal() {
         target.classList.add('revealed');
-        showMenuLater();
+        next.hidden = false;
       },
     });
   }
@@ -490,25 +474,18 @@ function gift() {
   if (history.state?.giftReply) history.replaceState(null, '');
   addEventListener('popstate', () => {
     if (!card) return;
-    if (history.state?.giftReply && ready) return respond();
+    const revealed = target.classList.contains('revealed');
+    if (history.state?.giftReply && revealed) return respond();
+    const returning = !response.hidden;
     response.hidden = true;
     stage.hidden = false;
-    if (ready) toggle(true);
+    if (returning) toggle(true);
   });
   response.addEventListener('keydown', event => {
     if (event.key === 'Escape') history.back();
   });
-  stage.onclick = event => {
-    if (ready && !event.target.closest('button,a')) toggle(menu.hidden);
-  };
-  target.onkeydown = event => {
-    if (ready && event.target === target && ['Enter',' '].includes(event.key)) {
-      event.preventDefault();
-      toggle(true);
-    }
-  };
   stage.addEventListener('keydown', event => {
-    if (ready && event.key === 'Escape') toggle(menu.hidden);
+    if (!menu.hidden && event.key === 'Escape') toggle(false);
   });
 }
 
