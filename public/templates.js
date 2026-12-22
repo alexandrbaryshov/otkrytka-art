@@ -16,6 +16,28 @@ function originalEditions(id, label, caption, preview, symbol) {
 }
 
 const designs = {
+  'ded-moroz': {
+    published: 1,
+    versions: {
+      1: {
+        id: 'ded-moroz',
+        version: 1,
+        holiday: 'new-year',
+        label: 'Дед Мороз и Снегурочка',
+        caption: 'Дед Мороз и Снегурочка',
+        palette: 'soviet',
+        newYearScene: {
+          kind: 'ded-moroz',
+          label: 'Дед Мороз и Снегурочка',
+          caption: 'Дед Мороз и Снегурочка',
+          coverImage: '/assets/cards/new-year/ded-moroz/cover.webp',
+          video: '/assets/cards/new-year/ded-moroz/card.mp4',
+          music: '/assets/cards/new-year/ded-moroz/mix.m4a',
+          mixedSoundtrack: true,
+        },
+      },
+    },
+  },
   soviet: originalEditions('soviet', 'Советская открытка', 'В стиле советской открытки', 'С праздником!', 'cover-rosette'),
   anime: originalEditions('anime', 'Аниме', 'В стиле аниме', 'Этот день — твой!', 'cover-moon'),
   handmade: originalEditions('handmade', 'Хэндмейд', 'В стиле хэндмейд', 'С любовью', 'icon-letter'),
@@ -148,7 +170,7 @@ funny.versions[4] = {
     kind: 'gatsby',
     label: 'В стиле Гэтсби',
     caption: 'В стиле Гэтсби',
-    coverImage: '/assets/cards/new-year/gatsby/gatsby-new-year.webp?v=2',
+    coverImage: '/assets/cards/new-year/gatsby/gatsby-greeting.webp',
     video: '/assets/cards/new-year/gatsby/gatsby-new-year.mp4?v=6',
     music: '/assets/cards/new-year/gatsby/jingle-bells-juliush.m4a',
   },
@@ -195,29 +217,6 @@ designs['fire-goat'] = {
         music: '/assets/cards/new-year/fire-goat/mix.m4a',
         mixedSoundtrack: true,
         greetingDelay: 1500,
-      },
-    },
-  },
-};
-
-designs['ded-moroz'] = {
-  published: 1,
-  versions: {
-    1: {
-      id: 'ded-moroz',
-      version: 1,
-      holiday: 'new-year',
-      label: 'Дед Мороз и Снегурочка',
-      caption: 'Дед Мороз и Снегурочка',
-      palette: 'soviet',
-      newYearScene: {
-        kind: 'ded-moroz',
-        label: 'Дед Мороз и Снегурочка',
-        caption: 'Дед Мороз и Снегурочка',
-        coverImage: '/assets/cards/new-year/ded-moroz/cover.webp',
-        video: '/assets/cards/new-year/ded-moroz/card.mp4',
-        music: '/assets/cards/new-year/ded-moroz/mix.m4a',
-        mixedSoundtrack: true,
       },
     },
   },
@@ -526,8 +525,8 @@ export function availableHolidays(entries) {
 }
 
 export const featured = [
-  ['anime', 'birthday'], ['handmade', 'new-year'], ['hero', 'birthday'],
-  ['soviet', 'birthday'], ['hero', 'new-year'],
+  ['handmade', 'new-year'], ['anime', 'birthday'], ['hero', 'new-year'], ['ded-moroz', 'new-year'],
+  ['hero', 'birthday'], ['funny', 'new-year'],
 ].map(([theme,holiday]) => {
   const entry = catalog.find(t => t.id === theme);
   const scene = birthdaySceneFor(entry,holiday) || newYearSceneFor(entry,holiday);

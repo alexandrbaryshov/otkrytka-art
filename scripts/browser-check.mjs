@@ -78,11 +78,11 @@ async function check(viewport, mode, design = mode === 'team' ? 'soviet' : 'anim
     await expect(author.locator('#featured-cards')).toHaveAttribute('data-ready','true');
     await selected.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await selected.press('ArrowLeft');
-    await expect(caption).toContainText('В стиле Гарри Поттера');
+    await expect(caption).toContainText('В стиле Гэтсби');
     await author.keyboard.press('ArrowRight');
-    await expect(caption).toContainText('В стиле аниме');
+    await expect(caption).toContainText('В стиле бумажной аппликации');
     await selected.click();
-    const example = author.getByRole('dialog', {name:'В стиле аниме'});
+    const example = author.getByRole('dialog', {name:'В стиле бумажной аппликации'});
     await expect(example).toBeVisible();
     await expect(example.getByRole('button', {name:'К поздравлению'})).toHaveCount(0);
     await expect(example.getByText('С любовью, Света')).toBeVisible({timeout:60000});
@@ -398,7 +398,7 @@ async function checkFeaturedDrafts() {
   try {
     const page = await context.newPage();
     await page.addInitScript(() => sessionStorage.setItem('otdushi:arrival','1'));
-    const samples = [['anime','birthday'], ['handmade','new-year'], ['hero','birthday'], ['soviet','birthday'], ['hero','new-year']];
+    const samples = [['handmade','new-year'], ['anime','birthday'], ['hero','new-year'], ['ded-moroz','new-year'], ['hero','birthday'], ['funny','new-year']];
     for (const holiday of ['labour-day','victory-day']) {
       await page.goto('/catalog?mode=personal&holiday='+holiday);
       await expect(page.locator('#holiday-'+holiday)).toContainText('скоро');
@@ -505,14 +505,14 @@ async function checkFeaturedDrafts() {
       await page.goto('/');
       const cover = page.locator('#featured-cards button').nth(index + 2);
       await cover.click();
-      const names = ['В стиле аниме','В стиле бумажной аппликации','В стиле Гэтсби','В стиле советской открытки','В стиле Гарри Поттера'];
+      const names = ['В стиле бумажной аппликации','В стиле аниме','В стиле Гарри Поттера','Дед Мороз и Снегурочка','В стиле Гэтсби','В стиле Гэтсби'];
       await expect(page.locator('#featured-title')).toHaveText(names[index]);
       await page.setViewportSize({width:390,height:650});
       const dialog = page.locator('#featured-preview');
       await expect.poll(() => dialog.locator('video').evaluate(video => video.currentTime)).toBeGreaterThan(.1);
-      if (theme === 'handmade' && holiday === 'new-year') {
-        await expect.poll(() => dialog.locator('owl-new-year').evaluate(card =>
-          !card.querySelector("video").muted && !card.audio.muted && !card.audio.paused && card.audio.currentTime > .1
+      if (holiday === 'new-year') {
+        await expect.poll(() => dialog.locator('owl-new-year').evaluate((card, muted) =>
+          card.querySelector("video").muted === muted && !card.audio.muted && !card.audio.paused && card.audio.currentTime > .1, ['ded-moroz','funny'].includes(theme)
         )).toBe(true);
       }
       const titleFits = await dialog.locator('#featured-title').evaluate(title =>
@@ -534,7 +534,7 @@ async function checkFeaturedDrafts() {
       assert.equal(draft.holiday,holiday);
       await expect(page.locator('#recipient-name')).toHaveValue('');
     }
-    console.log('All five featured animations open their matching personal drafts');
+    console.log('All six featured animations open their matching personal drafts');
   } finally {
     await context.close();
   }

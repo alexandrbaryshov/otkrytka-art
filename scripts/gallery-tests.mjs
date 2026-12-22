@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { catalog, fitsHoliday } from '../public/templates.js';
+import { catalog, featured, fitsHoliday } from '../public/templates.js';
 
 const base = process.env.OTDUSHI_TEST_URL;
 
@@ -42,6 +42,7 @@ async function html(path) {
 test('The initial HTML contains the chosen carousel and usable links before scripts run', async () => {
   for (const [holiday,theme,cover] of [
     ['christmas','christmas-fairy-tale','christmas/christmas-fairy-tale.webp'],
+    ['new-year','funny','new-year/gatsby/gatsby-greeting.webp'],
     ['new-year','ded-moroz','new-year/ded-moroz/cover.webp'],
     ['new-year','fire-goat','new-year/fire-goat/cover.webp'],
     ['new-year','anime','new-year/anime/anime-new-year.webp'],
@@ -94,4 +95,16 @@ test('Birthday lists the paper cake only, keeping handmade for New Year', async 
   assert.doesNotMatch(sitemap,/handmade\?holiday=birthday/);
   assert.match(sitemap,/paper-cake\?holiday=birthday/);
   assert.match(sitemap,/handmade\?holiday=new-year/);
+});
+
+test('New Year opens with Ded Moroz and home keeps six matching examples', async () => {
+  assert.deepEqual(catalog.filter(t => fitsHoliday(t,'new-year')).map(t => t.id),
+    ['ded-moroz','soviet','anime','handmade','hero','funny','nutcracker','fire-goat']);
+  assert.deepEqual(featured.map(t => [t.theme,t.holiday]), [
+    ['handmade','new-year'], ['anime','birthday'], ['hero','new-year'], ['ded-moroz','new-year'],
+    ['hero','birthday'], ['funny','new-year'],
+  ]);
+  const page = await html('/catalog?holiday=new-year');
+  assert.match(page, /id="theme-caption"[^>]*>Дед Мороз и Снегурочка</);
+  assert.match(page, /id="theme-next" href="\/catalog\/ded-moroz\?holiday=new-year"/);
 });
