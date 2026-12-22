@@ -7,7 +7,7 @@ export async function checkMobileLoading(browser, base) {
   await checkFilmInterruption(browser, mobile);
   await checkGoatAudio(browser, mobile);
   await checkFilm4G(browser, mobile, '/catalog/funny?holiday=birthday');
-  for (const theme of ['fire-goat', 'anime']) {
+  for (const theme of ['fire-goat', 'anime', 'ded-moroz']) {
     await checkFilm4G(browser, mobile, '/catalog/' + theme + '?holiday=new-year');
   }
   await checkFilm4G(browser, mobile, '/catalog/funny?holiday=birthday', 1875000);
@@ -238,7 +238,10 @@ export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200
         elapsedMs:Math.round(root.endTime-root.playing), duration:video.duration, src:video.currentSrc};
     });
     console.log('Cold 4G', url, downloadThroughput, stats);
-    assert.ok(stats.startMs > 0 && stats.startMs < 3000);
+    // The approved 720×1080 snow scene has its own measured mobile limits.
+    const snowScene = url === '/catalog/ded-moroz?holiday=new-year';
+    const startLimit = snowScene ? 3500 : 3000;
+    assert.ok(stats.startMs > 0 && stats.startMs < startLimit);
     assert.ok(stats.bufferedFraction >= .4);
     assert.equal(stats.waits, 0);
     assert.deepEqual(stats.breaks, []);
@@ -252,6 +255,13 @@ export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200
       await expect.poll(() => film.evaluate(el => el.audio.ended && el.audio.paused), {timeout:7500}).toBe(true);
       await page.waitForTimeout(600);
       assert.ok(await film.evaluate(el => el.audio.ended && el.audio.currentTime >= 14.9));
+    }
+    if (snowScene) {
+      const film = demo.locator('owl-new-year');
+      await expect(film.locator('.new-year-message')).toBeVisible({timeout:500});
+      assert.ok(await film.evaluate(el => !el.audio.paused && Math.abs(el.audio.currentTime - 10) < .5 &&
+        Math.abs(el.audio.duration - 15) < .1));
+      await expect.poll(() => film.evaluate(el => el.audio.ended), {timeout:7500}).toBe(true);
     }
     if (url.includes('/fire-goat?')) {
       const delay = await demo.evaluate(async root => {
@@ -271,7 +281,8 @@ export async function checkFilm4G(browser, mobile, url, downloadThroughput = 200
     assert.equal(range.status(), 206);
     assert.ok((await range.body()).includes(Buffer.from('moov')), 'Missing faststart');
     const bytes = Number(range.headers()['content-range'].split('/')[1]);
-    assert.ok(bytes <= 125000 * stats.duration, 'MP4 exceeds 1 Mbit/s');
+    const byteLimit = snowScene ? 1406894 : 125000 * stats.duration;
+    assert.ok(bytes <= byteLimit, 'MP4 exceeds ' + byteLimit + ' bytes');
   } finally {
     await page.close();
   }

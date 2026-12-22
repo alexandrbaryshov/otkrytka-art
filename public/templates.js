@@ -200,6 +200,29 @@ designs['fire-goat'] = {
   },
 };
 
+designs['ded-moroz'] = {
+  published: 1,
+  versions: {
+    1: {
+      id: 'ded-moroz',
+      version: 1,
+      holiday: 'new-year',
+      label: 'Дед Мороз и Снегурочка',
+      caption: 'Дед Мороз и Снегурочка',
+      palette: 'soviet',
+      newYearScene: {
+        kind: 'ded-moroz',
+        label: 'Дед Мороз и Снегурочка',
+        caption: 'Дед Мороз и Снегурочка',
+        coverImage: '/assets/cards/new-year/ded-moroz/cover.webp',
+        video: '/assets/cards/new-year/ded-moroz/card.mp4',
+        music: '/assets/cards/new-year/ded-moroz/mix.m4a',
+        mixedSoundtrack: true,
+      },
+    },
+  },
+};
+
 designs['christmas-watercolor'] = {
   published: 1,
   versions: {
